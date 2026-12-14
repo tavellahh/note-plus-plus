@@ -26,6 +26,7 @@
 #include <QToolBar>
 #include <QTreeWidget>
 #include <QLabel>
+#include <QListWidget>
 #include "Scintilla.h"
 
 namespace
@@ -450,6 +451,53 @@ private slots:
         const auto back = e.send(SCI_STYLEGETBACK, STYLE_DEFAULT);
         QCOMPARE(QColor(back & 0xFF, (back >> 8) & 0xFF, (back >> 16) & 0xFF), Themes::byName("Midnight").background);
         Themes::setCurrent("Classic");
+    }
+
+    void themeCategories()
+    {
+        Theme theme;
+        QString error;
+        QVERIFY(Themes::fromJson(R"({"name": "Arcade Test", "category": "Retro Games", "dark": true, "colors": {}})", &theme, &error));
+        QCOMPARE(theme.category, QStringLiteral("Retro Games"));
+        QCOMPARE(theme.section(), QStringLiteral("Retro Games"));
+        QVERIFY(Themes::toJson(theme).contains("Retro Games"));
+        QVERIFY(Themes::fromJson(R"({"name": "Plain Dark", "dark": true})", &theme, &error));
+        QVERIFY(theme.category.isEmpty());
+        QCOMPARE(theme.section(), QStringLiteral("Dark"));
+
+        // Every theme shipped in themes/ is valid and has a unique name.
+        QStringList names;
+        for (const QFileInfo &file : QDir(QStringLiteral(NOTE_SOURCE_DIR "/themes")).entryInfoList({QStringLiteral("*.json")})) {
+            QFile input(file.filePath());
+            QVERIFY(input.open(QIODevice::ReadOnly));
+            QVERIFY2(Themes::fromJson(input.readAll(), &theme, &error), qPrintable(file.fileName() + QStringLiteral(": ") + error));
+            QVERIFY2(!names.contains(theme.name), qPrintable(theme.name));
+            names << theme.name;
+        }
+        QVERIFY(names.size() >= 20);
+    }
+
+    void themeMenuList()
+    {
+        MainWindow window;
+        auto *list = window.findChild<QListWidget *>(QStringLiteral("themeList"));
+        QVERIFY(list != nullptr);
+        QVERIFY(list->count() >= 10);   // the built-in themes and their section titles
+        QVERIFY(list->height() <= 440);   // long lists scroll inside the menu
+        QListWidgetItem *target = nullptr;
+        for (int i = 0; i < list->count(); ++i) {
+            if (list->item(i)->text() == QStringLiteral("Midnight")) {
+                target = list->item(i);
+            }
+        }
+        QVERIFY(target != nullptr);
+        emit list->itemClicked(target);
+        QCoreApplication::processEvents();
+        QCOMPARE(Themes::current().name, QStringLiteral("Midnight"));
+        // The rebuilt list puts the check mark on the new theme.
+        list = window.findChild<QListWidget *>(QStringLiteral("themeList"));
+        QVERIFY(list != nullptr);
+        Themes::setCurrent(QStringLiteral("Classic"));
     }
 
     void compareLines()

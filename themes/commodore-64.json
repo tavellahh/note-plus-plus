@@ -1,0 +1,33 @@
+{
+    "name": "Commodore 64",
+    "category": "Retro & Neon",
+    "dark": true,
+    "colors": {
+        "background": "#352879",
+        "foreground": "#a5a0ff",
+        "caret": "#a5a0ff",
+        "caretLine": "#3d3082",
+        "selection": "#5c52a8",
+        "lineNumbers": "#6258af",
+        "margin": "#281e5b",
+        "foldMargin": "#352879",
+        "indentGuide": "#423689",
+        "braceMatch": "#6d64bc",
+        "whitespace": "#51469a",
+        "comment": "#7b72d6",
+        "keyword": "#ffffff",
+        "type": "#9ae29b",
+        "string": "#eaf57c",
+        "number": "#e09cff",
+        "operator": "#a5a0ff",
+        "preprocessor": "#ffb877",
+        "attribute": "#ff7777",
+        "removed": "#ff7777",
+        "chrome": "#251c55",
+        "chromeText": "#a5a0ff",
+        "tab": "#392d7e",
+        "tabText": "#7870c9",
+        "accent": "#a5a0ff",
+        "border": "#463a8d"
+    }
+}

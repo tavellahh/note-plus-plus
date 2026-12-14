@@ -17,7 +17,10 @@
 struct Theme
 {
     QString name;
+    QString category;   // menu section; empty means Light or Dark
     bool dark = false;
+
+    QString section() const { return !category.isEmpty() ? category : dark ? QStringLiteral("Dark") : QStringLiteral("Light"); }
 
     // Text area
     QColor background;
@@ -57,7 +60,8 @@ namespace Themes
     // Built-in themes followed by the ones read from theme files.
     const QList<Theme> &all();
 
-    // Theme files: JSON with a name, "dark": true or false, and a "colors"
+    // Theme files: JSON with a name, an optional "category" (the menu section),
+    // "dark": true or false, and a "colors"
     // object whose keys are the field names above. Missing colours are taken
     // from Classic for a light theme and Charcoal for a dark one.
     bool fromJson(const QByteArray &json, Theme *theme, QString *error);

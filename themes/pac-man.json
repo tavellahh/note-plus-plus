@@ -1,0 +1,33 @@
+{
+    "name": "Pac-Man",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#000000",
+        "foreground": "#dedeff",
+        "caret": "#ffff00",
+        "caretLine": "#101012",
+        "selection": "#595900",
+        "lineNumbers": "#5a5ab8",
+        "margin": "#000000",
+        "foldMargin": "#000000",
+        "indentGuide": "#1b1b1f",
+        "braceMatch": "#808000",
+        "whitespace": "#383840",
+        "comment": "#7a7aff",
+        "keyword": "#ffff00",
+        "type": "#00ffff",
+        "string": "#ffb8ff",
+        "number": "#ffb852",
+        "operator": "#e8e8b2",
+        "preprocessor": "#ff0000",
+        "attribute": "#ff0000",
+        "removed": "#ff0000",
+        "chrome": "#000000",
+        "chromeText": "#dedeff",
+        "tab": "#09090a",
+        "tabText": "#858599",
+        "accent": "#ffff00",
+        "border": "#212126"
+    }
+}

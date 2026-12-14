@@ -10,27 +10,31 @@ you arrange yourself.
 
 ## Themes
 
-Sixteen themes are included, and you can make and share your own (see [Your own themes](#your-own-themes)).
+Thirty themes in four groups: light, dark, retro games and retro & neon, and you can make and
+share your own (see [Your own themes](#your-own-themes)). A few of them:
 
 | | |
 | --- | --- |
 | ![Classic](docs/screenshots/theme-classic.png) **Classic** | ![Midnight](docs/screenshots/theme-midnight.png) **Midnight** |
-| ![Paper](docs/screenshots/theme-paper.png) **Paper** | ![Charcoal](docs/screenshots/theme-charcoal.png) **Charcoal** |
-| ![Mint](docs/screenshots/theme-mint.png) **Mint** | ![Ocean](docs/screenshots/theme-ocean.png) **Ocean** |
-| ![Lavender](docs/screenshots/theme-lavender.png) **Lavender** | ![Ember](docs/screenshots/theme-ember.png) **Ember** |
-| ![High Contrast](docs/screenshots/theme-high-contrast.png) **High Contrast** | ![Sunset](docs/screenshots/theme-sunset.png) **Sunset** |
-| ![Outrun Neon](docs/screenshots/theme-outrun-neon.png) **Outrun Neon** | ![Obsidian](docs/screenshots/theme-obsidian.png) **Obsidian** |
+| ![Outrun Neon](docs/screenshots/theme-outrun-neon.png) **Outrun Neon** | ![Final Fight](docs/screenshots/theme-final-fight.png) **Final Fight** |
 
-Inspired by the arcade games of the late 80s and early 90s:
+<img src="docs/screenshots/theme-menu.png" alt="The theme menu" width="220" align="right">
 
-| | |
-| --- | --- |
-| ![Final Fight](docs/screenshots/theme-final-fight.png) **Final Fight** | ![Ninja Turtles](docs/screenshots/theme-ninja-turtles.png) **Ninja Turtles** |
-| ![Double Dragon](docs/screenshots/theme-double-dragon.png) **Double Dragon** | ![Arcade Cabinet](docs/screenshots/theme-arcade-cabinet.png) **Arcade Cabinet** |
+All of them are in **Settings > Theme**:
 
-<sub>Final Fight is a trademark of Capcom, Double Dragon of Arc System Works, and Teenage Mutant
-Ninja Turtles of Viacom International. These are fan colour schemes named after the games that
-inspired them; Note++ is not affiliated with or endorsed by the trademark owners.</sub>
+- **Light**: Classic, Paper, Mint, High Contrast, Lavender
+- **Dark**: Midnight, Charcoal, Ember, Ocean, Obsidian, Sunset
+- **Retro Games**: Arcade Cabinet, Contra, Double Dragon, Final Fight, Game Boy, Mega Man,
+  Metroid, Ninja Turtles, Pac-Man, Sonic, Street Fighter II, Streets of Rage, Super Mario Bros,
+  Tetris
+- **Retro & Neon**: Amber Terminal, Commodore 64, Matrix, Outrun Neon, Vaporwave
+
+<sub>Game names are trademarks of their owners (among them Capcom, Nintendo, Sega, Konami,
+Bandai Namco, Arc System Works, The Tetris Company and Viacom International). These are fan colour
+schemes named after the games that inspired them; Note++ is not affiliated with or endorsed by
+the trademark owners.</sub>
+
+<br clear="right">
 
 ## What it does
 
@@ -150,7 +154,8 @@ QT_QPA_PLATFORM=offscreen ./build/tests/note_tests
 ```
 
 `note_screenshots` opens the sample project in `tests/demo` and takes every picture on this page
-again, so they can be refreshed after a change. A window appears on screen while it runs.
+again, so they can be refreshed after a change. A window appears on screen while it runs. Only a
+few themes are pictured; add `--all-themes` to render every theme when checking a new one.
 
 ## Layout
 

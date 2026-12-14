@@ -1,0 +1,33 @@
+{
+    "name": "Sonic",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#0b1d4a",
+        "foreground": "#eef4ff",
+        "caret": "#ffd700",
+        "caretLine": "#1b2c57",
+        "selection": "#605e30",
+        "lineNumbers": "#667392",
+        "margin": "#081638",
+        "foldMargin": "#0b1d4a",
+        "indentGuide": "#263760",
+        "braceMatch": "#857a25",
+        "whitespace": "#445377",
+        "comment": "#6f86c4",
+        "keyword": "#ffd700",
+        "type": "#4fd1ff",
+        "string": "#7fe07f",
+        "number": "#ff5a5a",
+        "operator": "#f3ebb2",
+        "preprocessor": "#ff9de2",
+        "attribute": "#ff5a5a",
+        "removed": "#ff5a5a",
+        "chrome": "#081434",
+        "chromeText": "#eef4ff",
+        "tab": "#142651",
+        "tabText": "#939eb7",
+        "accent": "#ffd700",
+        "border": "#2d3d65"
+    }
+}

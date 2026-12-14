@@ -1,0 +1,33 @@
+{
+    "name": "Tetris",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#0c0c14",
+        "foreground": "#e6e6f0",
+        "caret": "#00f0f0",
+        "caretLine": "#1b1b23",
+        "selection": "#085c61",
+        "lineNumbers": "#63636c",
+        "margin": "#09090f",
+        "foldMargin": "#0c0c14",
+        "indentGuide": "#26262e",
+        "braceMatch": "#067e82",
+        "whitespace": "#42424b",
+        "comment": "#6a6a88",
+        "keyword": "#a000f0",
+        "type": "#00f0f0",
+        "string": "#f0f000",
+        "number": "#f0a000",
+        "operator": "#a1e9f0",
+        "preprocessor": "#00d000",
+        "attribute": "#f00000",
+        "removed": "#f00000",
+        "chrome": "#08080e",
+        "chromeText": "#e6e6f0",
+        "tab": "#15151d",
+        "tabText": "#8f8f98",
+        "accent": "#00f0f0",
+        "border": "#2d2d35"
+    }
+}

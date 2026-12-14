@@ -1,0 +1,33 @@
+{
+    "name": "Contra",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#0f1a10",
+        "foreground": "#e9f0dc",
+        "caret": "#e8352a",
+        "caretLine": "#1e291e",
+        "selection": "#5b2319",
+        "lineNumbers": "#667062",
+        "margin": "#0b140c",
+        "foldMargin": "#0f1a10",
+        "indentGuide": "#293428",
+        "braceMatch": "#7c281d",
+        "whitespace": "#465043",
+        "comment": "#6b8064",
+        "keyword": "#e8352a",
+        "type": "#f5c518",
+        "string": "#9fd56b",
+        "number": "#ff9a3c",
+        "operator": "#e9b8a7",
+        "preprocessor": "#5fb8ff",
+        "attribute": "#e8352a",
+        "removed": "#e8352a",
+        "chrome": "#0a120b",
+        "chromeText": "#e9f0dc",
+        "tab": "#182318",
+        "tabText": "#929a8a",
+        "accent": "#e8352a",
+        "border": "#303a2f"
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "name": "Matrix",
+    "category": "Retro & Neon",
+    "dark": true,
+    "colors": {
+        "background": "#000000",
+        "foreground": "#b8ffb8",
+        "caret": "#00ff41",
+        "caretLine": "#0d120d",
+        "selection": "#005917",
+        "lineNumbers": "#4a664a",
+        "margin": "#000000",
+        "foldMargin": "#000000",
+        "indentGuide": "#161f16",
+        "braceMatch": "#008020",
+        "whitespace": "#2e402e",
+        "comment": "#1f7a3a",
+        "keyword": "#00ff41",
+        "type": "#7dff9c",
+        "string": "#c4ffd0",
+        "number": "#5cdb7b",
+        "operator": "#81ff94",
+        "preprocessor": "#00c837",
+        "attribute": "#9dff00",
+        "removed": "#9dff00",
+        "chrome": "#000000",
+        "chromeText": "#b8ffb8",
+        "tab": "#070a07",
+        "tabText": "#6e996e",
+        "accent": "#00ff41",
+        "border": "#1c261c"
+    }
+}

@@ -31,6 +31,9 @@
 #include <QPrinter>
 #include <QProcess>
 #include <QSaveFile>
+#include <QScreen>
+#include <QWidgetAction>
+#include <QListWidget>
 #include <QSettings>
 #include <QSplitter>
 #include <QStandardPaths>
@@ -2046,24 +2049,125 @@ QStringList MainWindow::themeFolders() const
 void MainWindow::rebuildThemeMenu()
 {
     themeMenu->clear();
+    for (QAction *old : themeMenu->findChildren<QAction *>(Qt::FindDirectChildrenOnly)) {
+        if (old->isCheckable()) {
+            delete old;
+        }
+    }
     auto *group = new QActionGroup(themeMenu);
 
-    auto addThemes = [this, group](bool dark) {
-        for (const Theme &theme : Themes::all()) {
-            if (theme.dark != dark) {
-                continue;
-            }
-            QAction *item = themeMenu->addAction(theme.name);
-            item->setCheckable(true);
-            item->setChecked(theme.name == Themes::current().name);
-            group->addAction(item);
-            const QString name = theme.name;
-            connect(item, &QAction::triggered, this, [this, name]() { applyTheme(name); });
+    // Sections in a fixed order, then any other category a theme file brings.
+    QStringList sections = {QStringLiteral("Light"), QStringLiteral("Dark"), QStringLiteral("Retro Games"), QStringLiteral("Retro & Neon")};
+    for (const Theme &theme : Themes::all()) {
+        if (!sections.contains(theme.section())) {
+            sections << theme.section();
         }
-    };
-    addThemes(false);
-    themeMenu->addSeparator();
-    addThemes(true);
+    }
+
+    // The themes go in a list with its own scroll bar, so a long collection
+    // does not cover the screen (a plain menu only scrolls past the screen edge).
+    auto *list = new QListWidget;
+    list->setObjectName(QStringLiteral("themeList"));
+    list->setFrameShape(QFrame::NoFrame);
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    list->setMouseTracking(true);
+    list->setFocusPolicy(Qt::NoFocus);
+    list->setStyleSheet(QStringLiteral(
+        "QListWidget { background: transparent; border: none; outline: none; color: palette(text); }"
+        "QListWidget::item { padding: 2px 6px; border: none; border-radius: 4px; }"
+        "QListWidget::item:hover:enabled, QListWidget::item:selected:enabled { background: palette(highlight); color: palette(highlighted-text); }"));
+
+    // A check mark for the current theme, and the same blank width for the others.
+    const int markSize = 14;
+    QPixmap blank(markSize * 2, markSize * 2);
+    blank.setDevicePixelRatio(2);
+    blank.fill(Qt::transparent);
+    QPixmap check = blank;
+    {
+        QPainter painter(&check);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(list->palette().color(QPalette::Text), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawPolyline(QPolygonF({QPointF(3, 7.5), QPointF(6, 10.5), QPointF(11.5, 4)}));
+    }
+    list->setIconSize(QSize(markSize, markSize));
+
+    QListWidgetItem *currentItem = nullptr;
+    for (const QString &section : std::as_const(sections)) {
+        QList<const Theme *> members;
+        for (const Theme &theme : Themes::all()) {
+            if (theme.section() == section) {
+                members << &theme;
+            }
+        }
+        if (members.isEmpty()) {
+            continue;
+        }
+        auto *title = new QListWidgetItem(section, list);
+        title->setFlags(Qt::NoItemFlags);
+        QFont font = list->font();
+        font.setBold(true);
+        font.setPointSizeF(font.pointSizeF() * 0.85);
+        title->setFont(font);
+        if (list->count() > 1) {
+            title->setSizeHint(QSize(0, list->fontMetrics().height() + 14));
+            title->setTextAlignment(Qt::AlignLeft | Qt::AlignBottom);
+        }
+
+        for (const Theme *theme : std::as_const(members)) {
+            // Each theme also has an action, used by the list and by anything
+            // that switches themes by name.
+            auto *action = new QAction(theme->name, themeMenu);
+            action->setCheckable(true);
+            action->setChecked(theme->name == Themes::current().name);
+            group->addAction(action);
+            const QString name = theme->name;
+            connect(action, &QAction::triggered, this, [this, name]() { applyTheme(name); });
+
+            auto *item = new QListWidgetItem(QIcon(action->isChecked() ? check : blank), theme->name, list);
+            item->setData(Qt::UserRole, QVariant::fromValue(static_cast<QObject *>(action)));
+            if (action->isChecked()) {
+                currentItem = item;
+            }
+        }
+    }
+
+    int rowsHeight = 0;
+    for (int i = 0; i < list->count(); ++i) {
+        rowsHeight += list->sizeHintForRow(i) > 0 ? list->sizeHintForRow(i) : list->fontMetrics().height() + 6;
+    }
+    const QScreen *screen = this->screen() != nullptr ? this->screen() : QGuiApplication::primaryScreen();
+    const int available = screen != nullptr ? screen->availableGeometry().height() : 800;
+    const int maxHeight = qMin(440, available / 2);
+    list->setFixedHeight(qMin(rowsHeight + 4, maxHeight));
+    list->setMinimumWidth(list->sizeHintForColumn(0) + 36);
+
+    connect(list, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
+        if (auto *action = qobject_cast<QAction *>(item->data(Qt::UserRole).value<QObject *>())) {
+            // Close the whole menu chain first, then switch.
+            for (QWidget *widget = themeMenu; widget != nullptr; widget = widget->parentWidget()) {
+                if (auto *menu = qobject_cast<QMenu *>(widget)) {
+                    menu->close();
+                }
+            }
+            action->trigger();
+        }
+    });
+    connect(list, &QListWidget::itemEntered, list, [list](QListWidgetItem *item) {
+        if (item->flags() & Qt::ItemIsEnabled) {
+            list->setCurrentItem(item);
+        }
+    });
+    connect(themeMenu, &QMenu::aboutToShow, list, [list, currentItem]() {
+        if (currentItem != nullptr) {
+            list->scrollToItem(currentItem, QAbstractItemView::PositionAtCenter);
+        }
+        list->clearSelection();
+    });
+
+    auto *holder = new QWidgetAction(themeMenu);
+    holder->setDefaultWidget(list);
+    themeMenu->addAction(holder);
     themeMenu->addSeparator();
 
     themeMenu->addAction(tr("Import Theme..."), this, [this]() {
@@ -2127,11 +2231,9 @@ void MainWindow::applyTheme(const QString &name)
 
     qApp->setStyleSheet(chromeStyleSheet(Themes::current()));
     if (themeMenu != nullptr) {
-        for (QAction *item : themeMenu->actions()) {
-            if (item->isCheckable()) {
-                item->setChecked(item->text() == Themes::current().name);
-            }
-        }
+        // Moves the check mark. Later, because this can run from inside the list
+        // or an action that the rebuild replaces.
+        QTimer::singleShot(0, this, [this]() { rebuildThemeMenu(); });
     }
 
     // Icons are drawn for the theme, so they are made again.

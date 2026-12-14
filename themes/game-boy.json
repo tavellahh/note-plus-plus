@@ -1,0 +1,33 @@
+{
+    "name": "Game Boy",
+    "category": "Retro Games",
+    "dark": false,
+    "colors": {
+        "background": "#c4d38a",
+        "foreground": "#0f380f",
+        "caret": "#306230",
+        "caretLine": "#b4c57a",
+        "selection": "#8bac0f",
+        "lineNumbers": "#4f7a2f",
+        "margin": "#b0c070",
+        "foldMargin": "#c4d38a",
+        "indentGuide": "#a7b96e",
+        "braceMatch": "#668f20",
+        "whitespace": "#7f9a4a",
+        "comment": "#306230",
+        "keyword": "#0f380f",
+        "type": "#306230",
+        "string": "#306230",
+        "number": "#0f380f",
+        "operator": "#194519",
+        "preprocessor": "#306230",
+        "attribute": "#0f380f",
+        "removed": "#0f380f",
+        "chrome": "#9bbc0f",
+        "chromeText": "#0f380f",
+        "tab": "#aac455",
+        "tabText": "#306230",
+        "accent": "#306230",
+        "border": "#8bac0f"
+    }
+}

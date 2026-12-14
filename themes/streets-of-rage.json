@@ -1,0 +1,33 @@
+{
+    "name": "Streets of Rage",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#140a20",
+        "foreground": "#f2e8ff",
+        "caret": "#ff3c8e",
+        "caretLine": "#241a30",
+        "selection": "#661c46",
+        "lineNumbers": "#6d6379",
+        "margin": "#0f0818",
+        "foldMargin": "#140a20",
+        "indentGuide": "#2f253b",
+        "braceMatch": "#8a2357",
+        "whitespace": "#4c4258",
+        "comment": "#7e6a9a",
+        "keyword": "#ff3c8e",
+        "type": "#3ce0ff",
+        "string": "#ffd84d",
+        "number": "#ff8a3c",
+        "operator": "#f6b4dd",
+        "preprocessor": "#b98cff",
+        "attribute": "#3ce0ff",
+        "removed": "#3ce0ff",
+        "chrome": "#0e0716",
+        "chromeText": "#f2e8ff",
+        "tab": "#1d1329",
+        "tabText": "#998fa6",
+        "accent": "#ff3c8e",
+        "border": "#352b41"
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "name": "Super Mario Bros",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#14162b",
+        "foreground": "#f4f4f4",
+        "caret": "#e52521",
+        "caretLine": "#242639",
+        "selection": "#5d1b28",
+        "lineNumbers": "#6e6f7b",
+        "margin": "#0f1020",
+        "foldMargin": "#14162b",
+        "indentGuide": "#2f3143",
+        "braceMatch": "#7c1e26",
+        "whitespace": "#4c4e5d",
+        "comment": "#8088b0",
+        "keyword": "#e52521",
+        "type": "#049cd8",
+        "string": "#fbd000",
+        "number": "#43b047",
+        "operator": "#f0b6b5",
+        "preprocessor": "#ff9e5e",
+        "attribute": "#43b047",
+        "removed": "#43b047",
+        "chrome": "#0e0f1e",
+        "chromeText": "#f4f4f4",
+        "tab": "#1d1f33",
+        "tabText": "#9a9ba4",
+        "accent": "#e52521",
+        "border": "#363749"
+    }
+}

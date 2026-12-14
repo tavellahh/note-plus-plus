@@ -1,0 +1,33 @@
+{
+    "name": "Amber Terminal",
+    "category": "Retro & Neon",
+    "dark": true,
+    "colors": {
+        "background": "#0d0800",
+        "foreground": "#ffb000",
+        "caret": "#ffcc33",
+        "caretLine": "#1e1400",
+        "selection": "#624d12",
+        "lineNumbers": "#6e4b00",
+        "margin": "#0a0600",
+        "foldMargin": "#0d0800",
+        "indentGuide": "#2a1c00",
+        "braceMatch": "#866a1a",
+        "whitespace": "#4a3200",
+        "comment": "#8a5f00",
+        "keyword": "#ffd066",
+        "type": "#ffc23d",
+        "string": "#ffe0a0",
+        "number": "#ff9900",
+        "operator": "#ffb80f",
+        "preprocessor": "#ffb000",
+        "attribute": "#ff7a00",
+        "removed": "#ff7a00",
+        "chrome": "#090600",
+        "chromeText": "#ffb000",
+        "tab": "#170f00",
+        "tabText": "#9e6d00",
+        "accent": "#ffcc33",
+        "border": "#312100"
+    }
+}

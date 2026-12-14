@@ -1,0 +1,33 @@
+{
+    "name": "Vaporwave",
+    "category": "Retro & Neon",
+    "dark": true,
+    "colors": {
+        "background": "#2b1b4a",
+        "foreground": "#fbe9ff",
+        "caret": "#ff71ce",
+        "caretLine": "#3a2957",
+        "selection": "#753978",
+        "lineNumbers": "#7e6d92",
+        "margin": "#201438",
+        "foldMargin": "#2b1b4a",
+        "indentGuide": "#443460",
+        "braceMatch": "#95468c",
+        "whitespace": "#5f4e77",
+        "comment": "#9d86c9",
+        "keyword": "#ff71ce",
+        "type": "#01cdfe",
+        "string": "#fffb96",
+        "number": "#b967ff",
+        "operator": "#fcc5f0",
+        "preprocessor": "#05ffa1",
+        "attribute": "#ff71ce",
+        "removed": "#ff71ce",
+        "chrome": "#1e1334",
+        "chromeText": "#fbe9ff",
+        "tab": "#332351",
+        "tabText": "#a897b7",
+        "accent": "#ff71ce",
+        "border": "#4a3a65"
+    }
+}

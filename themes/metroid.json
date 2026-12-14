@@ -1,0 +1,33 @@
+{
+    "name": "Metroid",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#0a0a12",
+        "foreground": "#e4e4ee",
+        "caret": "#ff7f00",
+        "caretLine": "#191921",
+        "selection": "#60330c",
+        "lineNumbers": "#61616a",
+        "margin": "#08080e",
+        "foldMargin": "#0a0a12",
+        "indentGuide": "#24242c",
+        "braceMatch": "#844409",
+        "whitespace": "#404049",
+        "comment": "#60607c",
+        "keyword": "#ff7f00",
+        "type": "#7fff00",
+        "string": "#ffd23f",
+        "number": "#ff4f9a",
+        "operator": "#ecc6a7",
+        "preprocessor": "#b06cff",
+        "attribute": "#ff4f4f",
+        "removed": "#ff4f4f",
+        "chrome": "#07070d",
+        "chromeText": "#e4e4ee",
+        "tab": "#13131b",
+        "tabText": "#8d8d96",
+        "accent": "#ff7f00",
+        "border": "#2b2b33"
+    }
+}

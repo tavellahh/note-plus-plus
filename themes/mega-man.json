@@ -1,0 +1,33 @@
+{
+    "name": "Mega Man",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#0a1030",
+        "foreground": "#e8f4ff",
+        "caret": "#00e8d8",
+        "caretLine": "#1a203e",
+        "selection": "#065c6b",
+        "lineNumbers": "#636b83",
+        "margin": "#080c24",
+        "foldMargin": "#0a1030",
+        "indentGuide": "#252b49",
+        "braceMatch": "#057c84",
+        "whitespace": "#424964",
+        "comment": "#5a6fa8",
+        "keyword": "#2a9df4",
+        "type": "#00e8d8",
+        "string": "#ffe46b",
+        "number": "#ff8c42",
+        "operator": "#a2f0f3",
+        "preprocessor": "#a7ff5c",
+        "attribute": "#ff5c5c",
+        "removed": "#ff5c5c",
+        "chrome": "#070b22",
+        "chromeText": "#e8f4ff",
+        "tab": "#131938",
+        "tabText": "#8f99ac",
+        "accent": "#00e8d8",
+        "border": "#2b324f"
+    }
+}

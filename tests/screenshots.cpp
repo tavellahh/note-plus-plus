@@ -166,10 +166,43 @@ QString slug(const QString &name)
 
 } // namespace
 
+// The window is real and on screen while the pictures are taken: anything
+// typed or clicked on the computer meanwhile would end up in them. Real
+// (spontaneous) input is dropped; the generator drives the app itself.
+class IgnoreUserInput : public QObject
+{
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->spontaneous()) {
+            switch (event->type()) {
+            case QEvent::KeyPress:
+            case QEvent::KeyRelease:
+            case QEvent::ShortcutOverride:
+            case QEvent::InputMethod:
+            case QEvent::MouseButtonPress:
+            case QEvent::MouseButtonRelease:
+            case QEvent::MouseButtonDblClick:
+            case QEvent::MouseMove:
+            case QEvent::Wheel:
+                return true;
+            default:
+                break;
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+
 int main(int argc, char *argv[])
 {
     QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
     QApplication app(argc, argv);
+    IgnoreUserInput ignoreUserInput;
+    app.installEventFilter(&ignoreUserInput);
     // Pictures for an English page, in the light look the app ships with.
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
@@ -223,9 +256,15 @@ int main(int argc, char *argv[])
     window.findChild<QDockWidget *>(QStringLiteral("Workspace"))->hide();
     window.resize(980, 600);
     QTest::qWait(200);
-    QStringList themeNames;
-    for (const Theme &theme : Themes::all()) {
-        themeNames << theme.name;
+    // A few themes as a sample; the README shows the theme menu for the rest.
+    // Pass --all-themes to render every one (to check a new theme, not for the repo).
+    QStringList themeNames = {QStringLiteral("Classic"), QStringLiteral("Midnight"),
+                              QStringLiteral("Outrun Neon"), QStringLiteral("Final Fight")};
+    if (QCoreApplication::arguments().contains(QStringLiteral("--all-themes"))) {
+        themeNames.clear();
+        for (const Theme &theme : Themes::all()) {
+            themeNames << theme.name;
+        }
     }
     for (const QString &name : themeNames) {
         useTheme(window, name);
@@ -310,6 +349,18 @@ int main(int argc, char *argv[])
     shoot(window, QStringLiteral("compare.png"));
     command(window, "ClearCompare")->trigger();
     QDir(QStringLiteral("/tmp/note-demo-previous")).removeRecursively();
+
+    // 7. The theme menu, with its sections and scrolling.
+    useTheme(window, QStringLiteral("Classic"));
+    for (QMenu *menu : window.findChildren<QMenu *>()) {
+        if (menu->title() == QStringLiteral("&Theme") || menu->title() == QStringLiteral("Theme")) {
+            emit menu->aboutToShow();
+            menu->popup(window.mapToGlobal(QPoint(300, 60)));
+            QTest::qWait(400);
+            save(menu->grab().toImage(), QStringLiteral("theme-menu.png"));
+            menu->hide();
+        }
+    }
 
     QSettings().clear();
     QDir(Themes::userFolder()).removeRecursively();

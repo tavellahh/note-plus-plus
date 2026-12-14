@@ -1,0 +1,33 @@
+{
+    "name": "Street Fighter II",
+    "category": "Retro Games",
+    "dark": true,
+    "colors": {
+        "background": "#11142e",
+        "foreground": "#eef0ff",
+        "caret": "#ffcc00",
+        "caretLine": "#20233d",
+        "selection": "#64541e",
+        "lineNumbers": "#696c82",
+        "margin": "#0d0f22",
+        "foldMargin": "#11142e",
+        "indentGuide": "#2c2e47",
+        "braceMatch": "#887017",
+        "whitespace": "#484b62",
+        "comment": "#7078a8",
+        "keyword": "#ffcc00",
+        "type": "#ff3b3b",
+        "string": "#7fd4ff",
+        "number": "#ff9e2c",
+        "operator": "#f3e5b2",
+        "preprocessor": "#c38bff",
+        "attribute": "#ff3b3b",
+        "removed": "#ff3b3b",
+        "chrome": "#0c0e20",
+        "chromeText": "#eef0ff",
+        "tab": "#1a1d36",
+        "tabText": "#9698ab",
+        "accent": "#ffcc00",
+        "border": "#32354d"
+    }
+}

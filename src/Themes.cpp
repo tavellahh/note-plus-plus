@@ -311,6 +311,7 @@ bool Themes::fromJson(const QByteArray &json, Theme *theme, QString *error)
     Theme result = byName(dark ? QStringLiteral("Charcoal") : QStringLiteral("Classic"));
     result.name = name;
     result.dark = dark;
+    result.category = root.value(QStringLiteral("category")).toString().trimmed();
 
     const QJsonObject colours = root.value(QStringLiteral("colors")).toObject();
     for (const auto &[key, field] : colourFields()) {
@@ -338,6 +339,9 @@ QByteArray Themes::toJson(const Theme &theme)
     }
     QJsonObject root;
     root.insert(QStringLiteral("name"), theme.name);
+    if (!theme.category.isEmpty()) {
+        root.insert(QStringLiteral("category"), theme.category);
+    }
     root.insert(QStringLiteral("dark"), theme.dark);
     root.insert(QStringLiteral("colors"), colours);
     return QJsonDocument(root).toJson(QJsonDocument::Indented);

@@ -1,5 +1,6 @@
 {
     "name": "Arcade Cabinet",
+    "category": "Retro Games",
     "dark": true,
     "colors": {
         "background": "#050505",
