@@ -19,6 +19,7 @@ Preferences Preferences::load()
     p.showToolBar = settings.value(QStringLiteral("prefs/showToolBar"), p.showToolBar).toBool();
     p.showStatusBar = settings.value(QStringLiteral("prefs/showStatusBar"), p.showStatusBar).toBool();
     p.menuInWindow = settings.value(QStringLiteral("prefs/menuInWindow"), p.menuInWindow).toBool();
+    p.theme = settings.value(QStringLiteral("prefs/theme"), p.theme).toString();
     return p;
 }
 
@@ -33,10 +34,12 @@ void Preferences::save() const
     settings.setValue(QStringLiteral("prefs/showToolBar"), showToolBar);
     settings.setValue(QStringLiteral("prefs/showStatusBar"), showStatusBar);
     settings.setValue(QStringLiteral("prefs/menuInWindow"), menuInWindow);
+    settings.setValue(QStringLiteral("prefs/theme"), theme);
 }
 
 PreferencesDialog::PreferencesDialog(const Preferences &current, QWidget *parent)
     : QDialog(parent)
+    , theme(current.theme)
 {
     setWindowTitle(tr("Preferences"));
 
@@ -90,5 +93,6 @@ Preferences PreferencesDialog::preferences() const
     p.showToolBar = showToolBar->isChecked();
     p.showStatusBar = showStatusBar->isChecked();
     p.menuInWindow = menuInWindow->isChecked();
+    p.theme = theme;
     return p;
 }

@@ -11,6 +11,8 @@ set(SOURCES
     ColumnDialog.h ColumnDialog.cpp
     PreferencesDialog.h PreferencesDialog.cpp
     ToolBarDialog.h ToolBarDialog.cpp
+    Alerts.h Alerts.cpp
+    Themes.h Themes.cpp
     ../resources/resources.qrc
 )
 

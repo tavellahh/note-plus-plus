@@ -15,6 +15,7 @@ struct Preferences
     bool showToolBar = true;
     bool showStatusBar = true;
     bool menuInWindow = true;
+    QString theme = QStringLiteral("Classic");
 
     static Preferences load();
     void save() const;
@@ -37,4 +38,5 @@ private:
     QCheckBox *showToolBar;
     QCheckBox *showStatusBar;
     QCheckBox *menuInWindow;
+    QString theme;
 };

@@ -10,6 +10,7 @@
 
 #include "Editor.h"
 #include "Languages.h"
+#include "Themes.h"
 #include "MainWindow.h"
 #include "FindInFiles.h"
 #include <QToolBar>
@@ -416,6 +417,29 @@ private slots:
         }
         QCOMPARE(names, (QStringList{"New", "|", "FindinFiles", "GotoLine"}));
         QSettings().clear();
+    }
+
+    void themes()
+    {
+        QVERIFY(Themes::all().size() >= 8);
+        for (const Theme &t : Themes::all()) {
+            for (const QColor &c : {t.background, t.foreground, t.caret, t.caretLine, t.selection, t.lineNumbers,
+                                    t.margin, t.foldMargin, t.indentGuide, t.braceMatch, t.whitespace, t.comment,
+                                    t.keyword, t.type, t.string, t.number, t.op, t.preprocessor, t.attribute,
+                                    t.removed, t.chrome, t.chromeText, t.tab, t.tabText, t.accent, t.border}) {
+                QVERIFY2(c.isValid(), qPrintable(t.name));
+            }
+            // Text must stand out from the background.
+            QVERIFY2(qAbs(t.foreground.lightness() - t.background.lightness()) > 120, qPrintable(t.name));
+        }
+
+        Editor e;
+        e.setLanguage(Languages::byName("Python"));
+        Themes::setCurrent("Midnight");
+        e.setLanguage(e.language());
+        const auto back = e.send(SCI_STYLEGETBACK, STYLE_DEFAULT);
+        QCOMPARE(QColor(back & 0xFF, (back >> 8) & 0xFF, (back >> 16) & 0xFF), Themes::byName("Midnight").background);
+        Themes::setCurrent("Classic");
     }
 
     void openingTheSameFileTwiceReusesTheTab()

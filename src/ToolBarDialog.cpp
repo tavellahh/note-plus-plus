@@ -42,8 +42,7 @@ ToolBarDialog::ToolBarDialog(const QList<QAction *> &allActions, const QStringLi
     chosen = new QListWidget(this);
     chosen->setSelectionMode(QAbstractItemView::ExtendedSelection);
 
-    // Every command, sorted by name; the ones with an icon first, since they
-    // look best on the tool bar.
+    // The commands that have an icon, sorted by name.
     QList<QAction *> sorted = actions;
     std::stable_sort(sorted.begin(), sorted.end(), [](QAction *a, QAction *b) {
         if (a->icon().isNull() != b->icon().isNull()) {
@@ -52,6 +51,9 @@ ToolBarDialog::ToolBarDialog(const QList<QAction *> &allActions, const QStringLi
         return plainText(a).compare(plainText(b), Qt::CaseInsensitive) < 0;
     });
     for (QAction *action : sorted) {
+        if (action->icon().isNull()) {
+            continue;   // only commands that look like a tool bar button
+        }
         auto *item = new QListWidgetItem(action->icon(), plainText(action), available);
         item->setData(RoleId, action->objectName());
         if (!action->shortcut().isEmpty()) {

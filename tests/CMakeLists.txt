@@ -4,7 +4,7 @@ add_executable(note_tests
     note_tests.cpp
     ../src/Editor.cpp ../src/Languages.cpp ../src/Icons.cpp ../src/FindBar.cpp
     ../src/FindReplaceDialog.cpp ../src/FindInFiles.cpp ../src/ColumnDialog.cpp
-    ../src/PreferencesDialog.cpp ../src/ToolBarDialog.cpp ../src/MainWindow.cpp
+    ../src/PreferencesDialog.cpp ../src/ToolBarDialog.cpp ../src/Alerts.cpp ../src/Themes.cpp ../src/MainWindow.cpp
     ../resources/resources.qrc
 )
 target_include_directories(note_tests PRIVATE ../src)

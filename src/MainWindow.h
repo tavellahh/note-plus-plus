@@ -56,6 +56,8 @@ private:
     QStringList toolBarItems() const;
     void rebuildToolBar(const QStringList &items);
     void customizeToolBar();
+    void setToolIcon(QAction *target, const QString &icon);
+    void applyTheme(const QString &name);
 
     // Documents and tabs
     Editor *newDocument(QTabWidget *where = nullptr);

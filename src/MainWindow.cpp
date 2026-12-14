@@ -35,6 +35,7 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include "Alerts.h"
 #include "ColumnDialog.h"
 #include "Editor.h"
 #include "FindBar.h"
@@ -43,6 +44,7 @@
 #include "Icons.h"
 #include "Languages.h"
 #include "Scintilla.h"
+#include "Themes.h"
 #include "ToolBarDialog.h"
 
 // A status bar label that reacts to a click (the INS / OVR field).
@@ -104,12 +106,26 @@ QIcon toolIcon(const QString &name)
         {"highlighter",     QColor(200, 150, 0),  QColor(255, 235, 120)},
         {"bookmark",        QColor(30, 90, 190),  QColor(120, 170, 240)},
     };
+    const bool dark = Themes::current().dark;
     for (const Look &look : looks) {
         if (name == QLatin1String(look.name)) {
-            return Icons::get(name, look.stroke, look.fill);
+            if (!dark) {
+                return Icons::get(name, look.stroke, look.fill);
+            }
+            // On a dark tool bar the lines need to be light enough to see, and
+            // the fills dimmer so they do not glare.
+            QColor stroke = look.stroke;
+            if (stroke.lightness() < 150) {
+                stroke = QColor::fromHsl(stroke.hslHue(), qMin(stroke.hslSaturation(), 200), 170);
+            }
+            QColor fill = look.fill;
+            if (fill.isValid()) {
+                fill.setAlphaF(0.35);
+            }
+            return Icons::get(name, stroke, fill);
         }
     }
-    return Icons::get(name);
+    return Icons::get(name, dark ? QColor(200, 200, 200) : QColor());
 }
 const QColor UnsavedColour(220, 40, 40);
 const int MaxRecent = 15;
@@ -141,36 +157,58 @@ QIcon closeCrossIcon()
     return icon;
 }
 
-const char *StyleSheet = R"(
-QToolBar#mainToolBar { spacing: 1px; padding: 2px; }
+QString chromeStyleSheet(const Theme &t)
+{
+    QString css = QStringLiteral(R"(
+QMainWindow, QMainWindow::separator { background: @chrome; }
+QMenuBar { background: @chrome; color: @text; border-bottom: 1px solid @border; }
+QMenuBar::item { padding: 3px 8px; background: transparent; color: @text; }
+QMenuBar::item:selected { background: rgba(0, 120, 215, 60); border-radius: 3px; }
+QToolBar#mainToolBar { background: @chrome; border: none; border-bottom: 1px solid @border; spacing: 1px; padding: 2px; }
+QToolBar#mainToolBar::separator { background: @border; width: 1px; margin: 4px 4px; }
 QToolBar#mainToolBar QToolButton { padding: 3px; border: 1px solid transparent; border-radius: 4px; }
-QToolBar#mainToolBar QToolButton:hover { background: rgba(0, 120, 215, 30); border-color: rgba(0, 120, 215, 120); }
-QToolBar#mainToolBar QToolButton:pressed { background: rgba(0, 120, 215, 70); border-color: rgba(0, 120, 215, 190); }
-QToolBar#mainToolBar QToolButton:checked { background: rgba(0, 120, 215, 55); border-color: rgba(0, 120, 215, 150); }
+QToolBar#mainToolBar QToolButton:hover { background: rgba(0, 120, 215, 40); border-color: rgba(0, 120, 215, 140); }
+QToolBar#mainToolBar QToolButton:pressed { background: rgba(0, 120, 215, 80); border-color: rgba(0, 120, 215, 200); }
+QToolBar#mainToolBar QToolButton:checked { background: rgba(0, 120, 215, 65); border-color: rgba(0, 120, 215, 160); }
 QToolButton#tabClose { border: 1px solid transparent; border-radius: 3px; padding: 0px; margin: 0px; }
-QToolButton#tabClose:hover { background: rgba(232, 17, 35, 30); border-color: rgba(232, 17, 35, 140); }
-QToolButton#tabClose:pressed { background: rgba(232, 17, 35, 70); border-color: rgba(232, 17, 35, 200); }
-QTabWidget::pane { border: none; border-top: 1px solid #a0a0a0; }
+QToolButton#tabClose:hover { background: rgba(232, 17, 35, 40); border-color: rgba(232, 17, 35, 150); }
+QToolButton#tabClose:pressed { background: rgba(232, 17, 35, 80); border-color: rgba(232, 17, 35, 200); }
+QSplitter { background: @chrome; }
+QSplitter::handle { background: @border; }
+QTabWidget::pane { border: none; border-top: 1px solid @border; }
 QTabWidget::tab-bar { alignment: left; }
-QTabBar { background: #dcdcdc; }
+QTabBar { background: @chrome; }
 QTabBar::tab {
-    background: #c8c8c8; color: #505050;
-    border: 1px solid #a8a8a8; border-bottom: none;
+    background: @tab; color: @tabtext;
+    border: 1px solid @border; border-bottom: none;
     border-top-left-radius: 3px; border-top-right-radius: 3px;
     padding: 4px 4px 4px 8px; margin: 3px 1px 0px 0px; min-height: 18px;
 }
-QTabBar::tab:hover:!selected { background: #d8d8d8; }
+QTabBar::tab:hover:!selected { background: @tabhover; }
 QTabBar::tab:selected {
-    background: #ffffff; color: #000000;
-    border-top: 3px solid #f08a00; margin-top: 1px;
+    background: @background; color: @foreground;
+    border-top: 3px solid @accent; margin-top: 1px;
 }
 QTabBar::tab:first { margin-left: 2px; }
 QTabBar::scroller { width: 20px; }
-QMenuBar { background: #f6f6f6; border-bottom: 1px solid #d8d8d8; }
-QMenuBar::item { padding: 3px 8px; background: transparent; }
-QMenuBar::item:selected { background: rgba(0, 120, 215, 40); border-radius: 3px; }
-QStatusBar QLabel { padding: 0px 8px; border-left: 1px solid #d0d0d0; }
-)";
+QStatusBar { background: @chrome; color: @text; border-top: 1px solid @border; }
+QStatusBar QLabel { color: @text; padding: 0px 8px; border-left: 1px solid @border; }
+QDockWidget { color: @text; }
+QDockWidget::title { background: @chrome; padding: 4px; border-bottom: 1px solid @border; }
+QDockWidget QTreeView, QDockWidget QTreeWidget { background: @background; color: @foreground; border: none; }
+QDockWidget QLabel { color: @text; background: @chrome; }
+)");
+    css.replace(QStringLiteral("@chrome"), t.chrome.name());
+    css.replace(QStringLiteral("@text"), t.chromeText.name());
+    css.replace(QStringLiteral("@border"), t.border.name());
+    css.replace(QStringLiteral("@tabtext"), t.tabText.name());
+    css.replace(QStringLiteral("@tabhover"), (t.dark ? t.tab.lighter(125) : t.tab.lighter(110)).name());
+    css.replace(QStringLiteral("@tab"), t.tab.name());
+    css.replace(QStringLiteral("@accent"), t.accent.name());
+    css.replace(QStringLiteral("@background"), t.background.name());
+    css.replace(QStringLiteral("@foreground"), t.foreground.name());
+    return css;
+}
 
 } // namespace
 
@@ -178,7 +216,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     prefs = Preferences::load();
-    qApp->setStyleSheet(QString::fromLatin1(StyleSheet));
+    Themes::setCurrent(prefs.theme);
 
     primaryTabs = createTabWidget();
     secondaryTabs = createTabWidget();
@@ -237,6 +275,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     resize(1000, 700);
     applyPreferences();
+    applyTheme(prefs.theme);
 }
 
 // ---------------------------------------------------------------- building
@@ -272,6 +311,12 @@ QAction *MainWindow::action(const QString &text, const QKeySequence &shortcut, c
     connect(created, &QAction::triggered, this, [slot]() { slot(); });
     registerAction(created);
     return created;
+}
+
+void MainWindow::setToolIcon(QAction *target, const QString &icon)
+{
+    target->setProperty("iconName", icon);
+    target->setIcon(toolIcon(icon));
 }
 
 void MainWindow::registerAction(QAction *created)
@@ -350,51 +395,51 @@ void MainWindow::buildActions()
 
     newAction = action(tr("New"), QKeySequence::New, [this]() { newDocument(); });
     newAction->setShortcuts({QKeySequence::New, QKeySequence(Qt::CTRL | Qt::Key_T)});
-    newAction->setIcon(toolIcon(QStringLiteral("file-plus")));
+    setToolIcon(newAction, QStringLiteral("file-plus"));
 
     openAction = action(tr("Open..."), QKeySequence::Open, [this]() { openWithDialog(); });
-    openAction->setIcon(toolIcon(QStringLiteral("folder-open")));
+    setToolIcon(openAction, QStringLiteral("folder-open"));
 
     saveAction = action(tr("Save"), QKeySequence::Save, [this]() { save(currentEditor()); });
-    saveAction->setIcon(toolIcon(QStringLiteral("save")));
+    setToolIcon(saveAction, QStringLiteral("save"));
 
     saveAllAction = action(tr("Save All"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S), [this]() { saveAll(); });
-    saveAllAction->setIcon(toolIcon(QStringLiteral("save-all")));
+    setToolIcon(saveAllAction, QStringLiteral("save-all"));
 
     closeAction = action(tr("Close"), QKeySequence::Close, [this]() { closeEditor(currentEditor()); });
-    closeAction->setIcon(toolIcon(QStringLiteral("x")));
+    setToolIcon(closeAction, QStringLiteral("x"));
 
     closeAllAction = action(tr("Close All"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), [this]() { closeMany(editors()); });
-    closeAllAction->setIcon(toolIcon(QStringLiteral("circle-x")));
+    setToolIcon(closeAllAction, QStringLiteral("circle-x"));
 
     cutAction = action(tr("Cut"), QKeySequence::Cut, onEditor(&ScintillaEdit::cut));
-    cutAction->setIcon(toolIcon(QStringLiteral("scissors")));
+    setToolIcon(cutAction, QStringLiteral("scissors"));
     copyAction = action(tr("Copy"), QKeySequence::Copy, onEditor(&ScintillaEdit::copy));
-    copyAction->setIcon(toolIcon(QStringLiteral("copy")));
+    setToolIcon(copyAction, QStringLiteral("copy"));
     pasteAction = action(tr("Paste"), QKeySequence::Paste, onEditor(&ScintillaEdit::paste));
-    pasteAction->setIcon(toolIcon(QStringLiteral("clipboard-paste")));
+    setToolIcon(pasteAction, QStringLiteral("clipboard-paste"));
     undoAction = action(tr("Undo"), QKeySequence::Undo, onEditor(&ScintillaEdit::undo));
-    undoAction->setIcon(toolIcon(QStringLiteral("undo-2")));
+    setToolIcon(undoAction, QStringLiteral("undo-2"));
     redoAction = action(tr("Redo"), QKeySequence(), onEditor(&ScintillaEdit::redo));
     redoAction->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), QKeySequence(Qt::CTRL | Qt::Key_Y)});
-    redoAction->setIcon(toolIcon(QStringLiteral("redo-2")));
+    setToolIcon(redoAction, QStringLiteral("redo-2"));
 
     findAction = action(tr("Find..."), QKeySequence::Find, [this]() { openFind(false); });
-    findAction->setIcon(toolIcon(QStringLiteral("search")));
+    setToolIcon(findAction, QStringLiteral("search"));
     replaceAction = action(tr("Replace..."), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F), [this]() { openFind(true); });
-    replaceAction->setIcon(toolIcon(QStringLiteral("replace")));
+    setToolIcon(replaceAction, QStringLiteral("replace"));
 
     zoomInAction = action(tr("Zoom In"), QKeySequence(), [this]() { zoom = qMin(zoom + 1, 20); forEachEditor([this](Editor *e) { e->send(SCI_SETZOOM, zoom); }); });
     zoomInAction->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Equal), QKeySequence(Qt::CTRL | Qt::Key_Plus)});
-    zoomInAction->setIcon(toolIcon(QStringLiteral("zoom-in")));
+    setToolIcon(zoomInAction, QStringLiteral("zoom-in"));
     zoomOutAction = action(tr("Zoom Out"), QKeySequence(Qt::CTRL | Qt::Key_Minus), [this]() { zoom = qMax(zoom - 1, -10); forEachEditor([this](Editor *e) { e->send(SCI_SETZOOM, zoom); }); });
-    zoomOutAction->setIcon(toolIcon(QStringLiteral("zoom-out")));
+    setToolIcon(zoomOutAction, QStringLiteral("zoom-out"));
 
     auto toggle = [this](const QString &text, const QString &icon, const std::function<void(Editor *, bool)> &apply) {
         auto *created = new QAction(text, this);
         created->setCheckable(true);
         if (!icon.isEmpty()) {
-            created->setIcon(toolIcon(icon));
+            setToolIcon(created, icon);
         }
         connect(created, &QAction::toggled, this, [this, apply](bool on) {
             forEachEditor([apply, on](Editor *editor) { apply(editor, on); });
@@ -408,7 +453,7 @@ void MainWindow::buildActions()
     eolAction = toggle(tr("Show End of Line"), QString(), [](Editor *e, bool on) { e->setLineEndingsVisible(on); });
     allCharsAction = new QAction(tr("Show All Characters"), this);
     allCharsAction->setCheckable(true);
-    allCharsAction->setIcon(toolIcon(QStringLiteral("pilcrow")));
+    setToolIcon(allCharsAction, QStringLiteral("pilcrow"));
     registerAction(allCharsAction);
     connect(allCharsAction, &QAction::toggled, this, [this](bool on) {
         whitespaceAction->setChecked(on);
@@ -712,6 +757,22 @@ void MainWindow::buildMenus()
     });
     preferences->setMenuRole(QAction::PreferencesRole);
 
+    QMenu *themeMenu = settingsMenu->addMenu(tr("Theme"));
+    auto *themeGroup = new QActionGroup(this);
+    bool darkSection = false;
+    for (const Theme &theme : Themes::all()) {
+        if (theme.dark && !darkSection) {
+            themeMenu->addSeparator();
+            darkSection = true;
+        }
+        QAction *item = themeMenu->addAction(theme.name);
+        item->setCheckable(true);
+        item->setChecked(theme.name == Themes::current().name);
+        themeGroup->addAction(item);
+        const QString name = theme.name;
+        connect(item, &QAction::triggered, this, [this, name]() { applyTheme(name); });
+    }
+
     // ------------------------------------------------ Window
     QMenu *window = menuBar()->addMenu(tr("&Window"));
     add(window, tr("Minimize"), QKeySequence(Qt::CTRL | Qt::Key_M), [this]() { showMinimized(); });
@@ -731,7 +792,7 @@ void MainWindow::buildMenus()
     // ------------------------------------------------ Help
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     QAction *about = add(help, tr("About Note++"), QKeySequence(), [this]() {
-        QMessageBox::about(this, tr("About Note++"),
+        Alerts::about(this, tr("About Note++"),
             tr("<h3>Note++ %1</h3>"
                "<p>A text editor for macOS.</p>"
                "<p>Copyright 2026 Hernan Tavella.<br>"
@@ -785,7 +846,7 @@ void MainWindow::buildToolBar()
     };
     for (const auto &[id, icon] : extraIcons) {
         if (QAction *found = actionsById.value(QString::fromLatin1(id))) {
-            found->setIcon(toolIcon(QString::fromLatin1(icon)));
+            setToolIcon(found, QString::fromLatin1(icon));
         }
     }
 
@@ -1096,7 +1157,7 @@ Editor *MainWindow::openFile(const QString &path)
 
     QString error;
     if (!editor->loadFile(path, &error)) {
-        QMessageBox::warning(this, tr("Could not open the file"), tr("%1\n\n%2").arg(path, error));
+        Alerts::warn(this, tr("The file \"%1\" could not be opened.").arg(QFileInfo(path).fileName()), error);
         if (!reuse) {
             editor->deleteLater();
         }
@@ -1141,7 +1202,7 @@ bool MainWindow::save(Editor *editor)
     const bool saved = editor->saveFile(editor->filePath(), &error);
     watch(editor);
     if (!saved) {
-        QMessageBox::warning(this, tr("Could not save the file"), tr("%1\n\n%2").arg(editor->filePath(), error));
+        Alerts::warn(this, tr("The file \"%1\" could not be saved.").arg(editor->title()), error);
         return false;
     }
     refreshTab(editor);
@@ -1167,7 +1228,7 @@ bool MainWindow::saveAs(Editor *editor)
     }
     QString error;
     if (!editor->saveFile(path, &error)) {
-        QMessageBox::warning(this, tr("Could not save the file"), tr("%1\n\n%2").arg(path, error));
+        Alerts::warn(this, tr("The file \"%1\" could not be saved.").arg(QFileInfo(path).fileName()), error);
         return false;
     }
 
@@ -1190,7 +1251,7 @@ void MainWindow::saveCopyAs(Editor *editor)
     }
     QString error;
     if (!editor->writeCopy(path, &error)) {
-        QMessageBox::warning(this, tr("Could not save the file"), tr("%1\n\n%2").arg(path, error));
+        Alerts::warn(this, tr("The copy \"%1\" could not be saved.").arg(QFileInfo(path).fileName()), error);
     }
 }
 
@@ -1209,9 +1270,8 @@ void MainWindow::reload(Editor *editor)
         return;
     }
     if (editor->isDirty()) {
-        const auto answer = QMessageBox::question(this, tr("Reload"),
-            tr("Reload \"%1\" from disk and lose the changes made here?").arg(editor->title()));
-        if (answer != QMessageBox::Yes) {
+        if (!Alerts::confirm(this, tr("Reload \"%1\" from disk?").arg(editor->title()),
+                             tr("The changes made here will be lost."), tr("Reload"), true)) {
             return;
         }
     }
@@ -1219,7 +1279,7 @@ void MainWindow::reload(Editor *editor)
     const int line = editor->currentLine();
     QString error;
     if (!editor->loadFile(editor->filePath(), &error)) {
-        QMessageBox::warning(this, tr("Could not reload the file"), error);
+        Alerts::warn(this, tr("The file \"%1\" could not be reloaded.").arg(editor->title()), error);
         return;
     }
     editor->goToLine(line);
@@ -1254,13 +1314,13 @@ void MainWindow::rename(Editor *editor)
 
     const QString target = info.dir().filePath(name);
     if (QFileInfo::exists(target)) {
-        QMessageBox::warning(this, tr("Rename"), tr("\"%1\" already exists.").arg(name));
+        Alerts::warn(this, tr("The name \"%1\" is already taken.").arg(name), tr("Please choose a different name."));
         return;
     }
 
     watcher->removePath(editor->filePath());
     if (!QFile::rename(editor->filePath(), target)) {
-        QMessageBox::warning(this, tr("Rename"), tr("Could not rename the file."));
+        Alerts::warn(this, tr("The file \"%1\" could not be renamed.").arg(info.fileName()));
         watch(editor);
         return;
     }
@@ -1278,15 +1338,15 @@ void MainWindow::moveToTrash(Editor *editor)
     if (editor == nullptr || !editor->hasFile()) {
         return;
     }
-    const auto answer = QMessageBox::question(this, tr("Move to Trash"),
-        tr("Move \"%1\" to the Trash and close it?").arg(editor->title()));
-    if (answer != QMessageBox::Yes) {
+    if (!Alerts::confirm(this, tr("Move \"%1\" to the Trash?").arg(editor->title()),
+                         tr("The tab will be closed. You can get the file back from the Trash."),
+                         tr("Move to Trash"), true)) {
         return;
     }
 
     watcher->removePath(editor->filePath());
     if (!QFile::moveToTrash(editor->filePath())) {
-        QMessageBox::warning(this, tr("Move to Trash"), tr("Could not move the file to the Trash."));
+        Alerts::warn(this, tr("\"%1\" could not be moved to the Trash.").arg(editor->title()));
         watch(editor);
         return;
     }
@@ -1314,7 +1374,7 @@ void MainWindow::exportAs(bool html)
             return;
         }
     }
-    QMessageBox::warning(this, tr("Export"), tr("Could not write %1\n\n%2").arg(path, file.errorString()));
+    Alerts::warn(this, tr("\"%1\" could not be written.").arg(QFileInfo(path).fileName()), file.errorString());
 }
 
 void MainWindow::copyAs(bool html)
@@ -1369,14 +1429,14 @@ bool MainWindow::confirmDiscard(Editor *editor)
     }
 
     activate(editor);
-    const auto answer = QMessageBox::warning(this, tr("Save"),
-        tr("Save file \"%1\"?").arg(editor->title()),
-        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
-
-    if (answer == QMessageBox::Save) {
+    switch (Alerts::askToSave(this, editor->title())) {
+    case Alerts::SaveChoice::Save:
         return save(editor);
+    case Alerts::SaveChoice::DontSave:
+        return true;
+    default:
+        return false;
     }
-    return answer == QMessageBox::Discard;
 }
 
 bool MainWindow::closeEditor(Editor *editor, bool askToSave)
@@ -1473,7 +1533,8 @@ void MainWindow::rebuildRecentMenu()
                 openFile(path);
             }
             else {
-                QMessageBox::information(this, tr("Recent Files"), tr("\"%1\" no longer exists.").arg(path));
+                Alerts::inform(this, tr("\"%1\" no longer exists.").arg(QFileInfo(path).fileName()),
+                               tr("It has been removed from the list of recent files."));
                 recentFiles.removeAll(path);
                 QSettings().setValue(QStringLiteral("recent/files"), recentFiles);
                 rebuildRecentMenu();
@@ -1546,10 +1607,11 @@ void MainWindow::onFileChanged(const QString &path)
         bool doReload = prefs.reloadSilently && !editor->isDirty();
         if (!doReload) {
             activate(editor);
-            const QString question = editor->isDirty()
-                ? tr("\"%1\"\n\nThis file has been modified by another program. Reload it and lose the changes made here?").arg(path)
-                : tr("\"%1\"\n\nThis file has been modified by another program. Do you want to reload it?").arg(path);
-            doReload = QMessageBox::question(this, tr("Reload"), question) == QMessageBox::Yes;
+            doReload = editor->isDirty()
+                ? Alerts::confirm(this, tr("\"%1\" was changed by another program.").arg(editor->title()),
+                                  tr("Reload it from disk? The changes made here will be lost."), tr("Reload"), true)
+                : Alerts::confirm(this, tr("\"%1\" was changed by another program.").arg(editor->title()),
+                                  tr("Do you want to reload it?"), tr("Reload"));
         }
         if (doReload) {
             const int line = editor->currentLine();
@@ -1854,6 +1916,27 @@ void MainWindow::applyPreferences()
     statusBar()->setVisible(prefs.showStatusBar);
     toolBarAction->setChecked(prefs.showToolBar);
     statusBarAction->setChecked(prefs.showStatusBar);
+}
+
+void MainWindow::applyTheme(const QString &name)
+{
+    Themes::setCurrent(name);
+    prefs.theme = Themes::current().name;
+    prefs.save();
+
+    qApp->setStyleSheet(chromeStyleSheet(Themes::current()));
+
+    // Icons are drawn for the theme, so they are made again.
+    for (QAction *item : std::as_const(registered)) {
+        const QString icon = item->property("iconName").toString();
+        if (!icon.isEmpty()) {
+            item->setIcon(toolIcon(icon));
+        }
+    }
+    forEachEditor([this](Editor *editor) {
+        editor->setLanguage(editor->language());
+        refreshTab(editor);
+    });
 }
 
 void MainWindow::toggleFullScreen()

@@ -12,6 +12,7 @@
 #include "Lexilla.h"
 #include "Languages.h"
 #include "Scintilla.h"
+#include "Themes.h"
 
 namespace
 {
@@ -37,6 +38,31 @@ const int MarginFolding = 2;
 const int MarkerBookmark = 24;
 const int IndicatorMarkFirst = 8;      // styles 1 to 3 use 8, 9 and 10
 const int IndicatorOccurrences = 11;   // automatic highlight of the selected word
+
+unsigned int sci(const QColor &c)
+{
+    return rgb(c.red(), c.green(), c.blue());
+}
+
+// The languages are written with the Classic palette; each of its colours
+// stands for one idea (comment, keyword...) and is swapped for the colour the
+// current theme gives that idea.
+unsigned int themed(unsigned int colour)
+{
+    const Theme &t = Themes::current();
+    switch (colour) {
+    case rgb(0, 128, 0): return sci(t.comment);
+    case rgb(0, 0, 255): return sci(t.keyword);
+    case rgb(128, 0, 255): return sci(t.type);
+    case rgb(128, 128, 128): return sci(t.string);
+    case rgb(255, 128, 0): return sci(t.number);
+    case rgb(0, 0, 128): return sci(t.op);
+    case rgb(128, 64, 0): return sci(t.preprocessor);
+    case rgb(255, 0, 0): return sci(t.attribute);
+    case rgb(200, 0, 0): return sci(t.removed);
+    default: return colour;
+    }
+}
 
 const unsigned int MarkColours[] = {rgb(0, 200, 255), rgb(255, 128, 0), rgb(255, 230, 0)};
 
@@ -75,28 +101,33 @@ Editor::Editor(QWidget *parent)
 
 void Editor::applyBaseStyle()
 {
+    const Theme &t = Themes::current();
+
     send(SCI_STYLERESETDEFAULT);
     styleSetFont(STYLE_DEFAULT, EditorFont);
     styleSetSize(STYLE_DEFAULT, fontSize);
-    styleSetFore(STYLE_DEFAULT, rgb(0, 0, 0));
-    send(SCI_STYLESETBACK, STYLE_DEFAULT, rgb(255, 255, 255));
+    styleSetFore(STYLE_DEFAULT, sci(t.foreground));
+    send(SCI_STYLESETBACK, STYLE_DEFAULT, sci(t.background));
     send(SCI_STYLECLEARALL);
 
-    send(SCI_STYLESETFORE, STYLE_LINENUMBER, rgb(128, 128, 128));
-    send(SCI_STYLESETBACK, STYLE_LINENUMBER, rgb(240, 240, 240));
-    send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, rgb(200, 200, 200));
-    send(SCI_STYLESETFORE, STYLE_BRACELIGHT, rgb(255, 0, 0));
-    send(SCI_STYLESETBACK, STYLE_BRACELIGHT, rgb(220, 240, 255));
+    send(SCI_STYLESETFORE, STYLE_LINENUMBER, sci(t.lineNumbers));
+    send(SCI_STYLESETBACK, STYLE_LINENUMBER, sci(t.margin));
+    send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, sci(t.indentGuide));
+    send(SCI_STYLESETBACK, STYLE_INDENTGUIDE, sci(t.background));
+    send(SCI_STYLESETFORE, STYLE_BRACELIGHT, sci(t.attribute));
+    send(SCI_STYLESETBACK, STYLE_BRACELIGHT, sci(t.braceMatch));
     send(SCI_STYLESETBOLD, STYLE_BRACELIGHT, 1);
-    send(SCI_STYLESETFORE, STYLE_BRACEBAD, rgb(128, 0, 0));
+    send(SCI_STYLESETFORE, STYLE_BRACEBAD, sci(t.removed));
     send(SCI_STYLESETBOLD, STYLE_BRACEBAD, 1);
 
     setCaretLineVisible(true);
     send(SCI_SETCARETLINEVISIBLEALWAYS, 1);
-    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK, opaque(rgb(232, 232, 255)));
-    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, opaque(rgb(192, 192, 192)));
-    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, opaque(rgb(210, 210, 210)));
-    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, opaque(rgb(224, 224, 224)));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, opaque(sci(t.caret)));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK, opaque(sci(t.caretLine)));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, opaque(sci(t.selection)));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, opaque(sci(t.selection.lighter(108))));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, opaque(sci(t.selection)));
+    send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE, opaque(sci(t.whitespace)));
 
     setUpMargins();
 }
@@ -106,7 +137,7 @@ void Editor::setUpMargins()
     updateLineNumberMargin();
 
     // Bookmarks: a blue marker in a narrow margin, toggled by clicking it.
-    setMarginTypeN(MarginBookmarks, SC_MARGIN_SYMBOL);
+    setMarginTypeN(MarginBookmarks, SC_MARGIN_COLOUR);
     setMarginWidthN(MarginBookmarks, 14);
     send(SCI_SETMARGINMASKN, MarginBookmarks, 1 << MarkerBookmark);
     send(SCI_SETMARGINSENSITIVEN, MarginBookmarks, 1);
@@ -119,8 +150,10 @@ void Editor::setUpMargins()
     send(SCI_SETMARGINMASKN, MarginFolding, SC_MASK_FOLDERS);
     send(SCI_SETMARGINSENSITIVEN, MarginFolding, 1);
     setMarginWidthN(MarginFolding, 14);
-    send(SCI_SETFOLDMARGINCOLOUR, 1, rgb(248, 248, 248));
-    send(SCI_SETFOLDMARGINHICOLOUR, 1, rgb(248, 248, 248));
+    const Theme &theme = Themes::current();
+    send(SCI_SETFOLDMARGINCOLOUR, 1, sci(theme.foldMargin));
+    send(SCI_SETFOLDMARGINHICOLOUR, 1, sci(theme.foldMargin));
+    send(SCI_SETMARGINBACKN, MarginBookmarks, sci(theme.margin));
 
     const std::pair<int, int> markers[] = {
         {SC_MARKNUM_FOLDEROPEN, SC_MARK_BOXMINUS},
@@ -133,8 +166,8 @@ void Editor::setUpMargins()
     };
     for (const auto &[number, symbol] : markers) {
         send(SCI_MARKERDEFINE, number, symbol);
-        send(SCI_MARKERSETFORE, number, rgb(255, 255, 255));
-        send(SCI_MARKERSETBACK, number, rgb(128, 128, 128));
+        send(SCI_MARKERSETFORE, number, sci(theme.foldMargin));
+        send(SCI_MARKERSETBACK, number, sci(theme.lineNumbers));
     }
 
     send(SCI_SETAUTOMATICFOLD, SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE);
@@ -183,7 +216,7 @@ void Editor::setLanguage(const Language *language)
             setKeyWords(keywords.first, keywords.second);
         }
         for (const StyleSpec &spec : currentLanguage->styles) {
-            styleSetFore(spec.style, spec.colour);
+            styleSetFore(spec.style, themed(spec.colour));
             send(SCI_STYLESETBOLD, spec.style, spec.bold ? 1 : 0);
             send(SCI_STYLESETITALIC, spec.style, spec.italic ? 1 : 0);
         }
