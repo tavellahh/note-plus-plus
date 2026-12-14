@@ -4,7 +4,13 @@ A fast, tabbed text editor for macOS, in the spirit of the classic Windows edito
 highlighting for twenty languages, powerful find and replace, line tools, themes, and a tool bar
 you arrange yourself.
 
-**[Download the latest version](https://github.com/tavellahh/note-plus-plus/releases/latest)** · macOS 15 or later, Apple silicon
+**[Download the latest version](https://github.com/tavellahh/note-plus-plus/releases/latest)** · [Website](https://tavellahh.github.io/note-plus-plus/) · macOS 14.4 or later, Apple silicon and Intel
+
+```
+brew install --cask tavellahh/tap/note-plus-plus
+```
+
+![Switching themes and comparing two versions of a file](docs/screenshots/demo.gif)
 
 ![Note++ with a project open](docs/screenshots/hero.png)
 
@@ -97,7 +103,11 @@ in your order and group them with separators.
 
 ## Installing
 
-1. Download `Note++-<version>-macOS-arm64.zip` from the
+With [Homebrew](https://brew.sh): `brew install --cask tavellahh/tap/note-plus-plus`, then step 3.
+
+Or by hand:
+
+1. Download `Note++-<version>-macOS-universal.zip` from the
    [latest release](https://github.com/tavellahh/note-plus-plus/releases/latest) and unzip it.
 2. Drag **Note++** into your **Applications** folder.
 3. The app is not notarized by Apple, so the first time macOS will refuse to open it. Open
@@ -143,7 +153,9 @@ brew install qt cmake ninja
 
 That builds the application, bundles Qt inside it, signs it and installs it as
 `/Applications/Note++.app`. Use `./install-macos.sh --no-run` to skip launching it.
-`./package-release.sh` makes the zip that goes into a release.
+`./package-release.sh` makes the zip that goes into a release: one application for Apple silicon
+and Intel, built with the universal Qt from qt.io (the script explains how to get it, Homebrew's
+Qt is Apple silicon only).
 
 ### Tests and screenshots
 
@@ -151,6 +163,7 @@ That builds the application, bundles Qt inside it, signs it and installs it as
 cmake -S . -B build -DNOTE_TESTS=ON && cmake --build build
 QT_QPA_PLATFORM=offscreen ./build/tests/note_tests
 ./build/tests/note_screenshots docs/screenshots
+./make-demo-gif.sh   # docs/screenshots/demo.gif, needs ffmpeg
 ```
 
 `note_screenshots` opens the sample project in `tests/demo` and takes every picture on this page

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note++: a free, tabbed text editor for macOS</title>
+<meta name="description" content="Note++ is a free and open source text editor for macOS in the spirit of the classic Windows editors: tabs, syntax highlighting, find in files, compare files, 30 themes.">
+<meta property="og:title" content="Note++: a free, tabbed text editor for macOS">
+<meta property="og:description" content="Tabs, syntax highlighting for twenty languages, find in files, compare files and thirty themes. Free and open source.">
+<meta property="og:image" content="https://tavellahh.github.io/note-plus-plus/screenshots/hero.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #0f1117; --panel: #171a22; --text: #e8eaf0; --muted: #9aa3b5; --accent: #4f8cff; --accent2: #ff4f9a; --line: #262b36; }
+  * { box-sizing: border-box; }
+  img { max-width: 100%; height: auto; display: block; }
+  html, body { overflow-x: hidden; }
+  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 72px 0 40px; text-align: center; background: radial-gradient(1200px 500px at 50% -10%, #263a6b 0%, transparent 70%); }
+  header img.logo { width: 96px; height: 96px; }
+  h1 { font-size: 52px; margin: 12px 0 8px; letter-spacing: -1px; }
+  .tagline { font-size: 21px; color: var(--muted); max-width: 680px; margin: 0 auto 28px; }
+  .buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .button { display: inline-block; padding: 13px 26px; border-radius: 10px; font-weight: 600; font-size: 17px; }
+  .button.primary { background: var(--accent); color: white; }
+  .button.secondary { border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+  .button:hover { text-decoration: none; filter: brightness(1.1); }
+  .small { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .shot { margin: 36px auto 0; max-width: 980px; }
+  .shot img { width: 100%; height: auto; display: block; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 32px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  .lead { color: var(--muted); margin: 0 0 28px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .feature { display: grid; grid-template-columns: 1fr 1.4fr; gap: 36px; align-items: center; margin-bottom: 48px; }
+  .feature:nth-child(even) { grid-template-columns: 1.4fr 1fr; }
+  .feature:nth-child(even) .text { order: 2; }
+  .feature img { width: 100%; height: auto; }
+  .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .themes figure { margin: 0; min-width: 0; }
+  .themes img { width: 100%; }
+  .themes figcaption { text-align: center; color: var(--muted); font-size: 14px; }
+  pre { background: #0a0c11; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 14px/1.5 ui-monospace, Menlo, monospace; color: #cfe3ff; }
+  ol li { margin-bottom: 8px; }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  @media (max-width: 760px) { .themes { grid-template-columns: 1fr; } h1 { font-size: 38px; } .feature, .feature:nth-child(even) { grid-template-columns: 1fr; } .feature:nth-child(even) .text { order: 0; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <img class="logo" src="icon.png" alt="">
+    <h1>Note++</h1>
+    <p class="tagline">A fast, tabbed text editor for macOS, in the spirit of the classic Windows editors. Free and open source.</p>
+    <div class="buttons">
+      <a class="button primary" href="https://github.com/tavellahh/note-plus-plus/releases/latest">Download for Mac</a>
+      <a class="button secondary" href="https://github.com/tavellahh/note-plus-plus">View on GitHub</a>
+    </div>
+    <p class="small">macOS 14.4 or later · Apple silicon and Intel · GPL 3</p>
+    <div class="shot"><img src="screenshots/demo.gif" alt="Switching themes and comparing two versions of a file in Note++" width="880" height="560"></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Everything you reach for, nothing in the way</h2>
+    <p class="lead">The editor people miss when they move to a Mac.</p>
+    <div class="grid">
+      <div class="card"><h3>Tabs and split view</h3><p>Many files at once, reorder them, two side by side, a folder as workspace.</p></div>
+      <div class="card"><h3>Twenty languages</h3><p>Syntax highlighting and code folding for C, Python, JavaScript, Rust, Go, SQL, JSON, HTML and more.</p></div>
+      <div class="card"><h3>Find in files</h3><p>Regular expressions, count, mark all, and a search across a whole folder.</p></div>
+      <div class="card"><h3>Compare files</h3><p>Aligned lines, added and removed in colour, the exact characters that changed.</p></div>
+      <div class="card"><h3>Line tools</h3><p>Sort, remove duplicates, join, split, move, column editing and numbering.</p></div>
+      <div class="card"><h3>Never loses work</h3><p>Unsaved changes are still there when you come back, even without saving.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="feature">
+      <div class="text"><h2>Compare files</h2><p class="lead">Two documents, a file on disk, the saved version or the clipboard. Jump between differences with F7, both sides scroll together, and the comparison follows your edits.</p></div>
+      <img src="screenshots/compare.png" alt="Comparing two files" loading="lazy">
+    </div>
+    <div class="feature">
+      <div class="text"><h2>Find in files</h2><p class="lead">Search a whole folder and jump to any match. With regular expressions, match case and whole word.</p></div>
+      <img src="screenshots/find-in-files.png" alt="Find in Files" loading="lazy">
+    </div>
+    <div class="feature">
+      <div class="text"><h2>A tool bar that is yours</h2><p class="lead">Pick the commands you use, put them in your order, group them with separators.</p></div>
+      <img src="screenshots/customize-toolbar.png" alt="Customize the tool bar" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Thirty themes</h2>
+    <p class="lead">Light, dark, retro games and neon, and your own: a theme is a small file you can make and share.</p>
+    <div class="themes">
+      <figure><img src="screenshots/theme-classic.png" alt="Classic theme" loading="lazy"><figcaption>Classic</figcaption></figure>
+      <figure><img src="screenshots/theme-midnight.png" alt="Midnight theme" loading="lazy"><figcaption>Midnight</figcaption></figure>
+      <figure><img src="screenshots/theme-outrun-neon.png" alt="Outrun Neon theme" loading="lazy"><figcaption>Outrun Neon</figcaption></figure>
+      <figure><img src="screenshots/theme-final-fight.png" alt="Final Fight theme" loading="lazy"><figcaption>Final Fight</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="lead">With Homebrew:</p>
+    <pre>brew install --cask tavellahh/tap/note-plus-plus</pre>
+    <p class="lead">Or by hand:</p>
+    <ol>
+      <li>Download the zip from the <a href="https://github.com/tavellahh/note-plus-plus/releases/latest">latest release</a> and unzip it.</li>
+      <li>Drag Note++ into Applications.</li>
+      <li>Note++ is not notarized by Apple yet, so the first time macOS refuses to open it: go to System Settings &gt; Privacy &amp; Security and click <b>Open Anyway</b> next to the message about Note++. Only once.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Free, and open to everyone</h2>
+    <p class="lead">Note++ is free software under the GNU GPL 3. Report a bug, suggest an idea, send a theme or a pull request on <a href="https://github.com/tavellahh/note-plus-plus">GitHub</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Note++ · Copyright 2026 Hernan Tavella and the Note++ contributors · <a href="https://github.com/tavellahh/note-plus-plus/blob/main/LICENSE">GPL 3</a><br>
+    Text editing by <a href="https://www.scintilla.org">Scintilla and Lexilla</a>. Icons by <a href="https://lucide.dev">Lucide</a>.<br>
+    Game names in theme titles are trademarks of their owners; Note++ is not affiliated with them.
+  </div>
+</footer>
+
+</body>
+</html>

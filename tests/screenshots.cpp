@@ -228,6 +228,69 @@ int main(int argc, char *argv[])
     window.show();
     QTest::qWait(400);
 
+    // --demo: frames for the animated picture in the README (themes, then a
+    // comparison), with how long each one stays, for ffmpeg's concat format.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--demo"))) {
+        window.resize(980, 600);
+        for (const char *file : {"README.md", "config.json", "src/server.js", "src/inventory.py"}) {
+            window.openFile(DemoFolder + QLatin1Char('/') + QLatin1String(file));
+        }
+        for (Editor *editor : window.findChildren<Editor *>()) {
+            if (editor->title() == QStringLiteral("inventory.py")) {
+                editor->goToLine(8);
+                editor->setFirstVisibleLine(0);
+            }
+        }
+        QString list;
+        int frame = 0;
+        auto still = [&](double seconds) {
+            const QString name = QStringLiteral("frame-%1.png").arg(frame++, 3, 10, QLatin1Char('0'));
+            shoot(window, name);
+            list += QStringLiteral("file '%1'\nduration %2\n").arg(name).arg(seconds);
+        };
+        for (const char *name : {"Classic", "Midnight", "Outrun Neon", "Final Fight", "Ninja Turtles",
+                                 "Super Mario Bros", "Game Boy", "Matrix", "Commodore 64", "Pac-Man"}) {
+            useTheme(window, QString::fromLatin1(name));
+            still(1.1);
+        }
+
+        useTheme(window, QStringLiteral("Classic"));
+        command(window, "CloseAll")->trigger();
+        {
+            QFile current(DemoFolder + QStringLiteral("/src/inventory.py"));
+            current.open(QIODevice::ReadOnly);
+            QByteArray old = current.readAll();
+            old.replace("    tags: list[str] = field(default_factory=list)\n", "");
+            old.replace("threshold: int = 5", "threshold: int = 3");
+            old.replace("        # TODO: let callers choose the sort order\n", "");
+            old.replace("duplicate SKU", "SKU already exists");
+            old.replace("    def value(self) -> Decimal:", "    def total(self) -> Decimal:");
+            QDir().mkpath(QStringLiteral("/tmp/note-demo-previous"));
+            QFile previous(QStringLiteral("/tmp/note-demo-previous/inventory.py"));
+            previous.open(QIODevice::WriteOnly);
+            previous.write(old);
+        }
+        window.openFile(QStringLiteral("/tmp/note-demo-previous/inventory.py"));
+        window.openFile(DemoFolder + QStringLiteral("/src/inventory.py"));
+        still(1.2);   // the two files, before comparing
+        command(window, "Compare")->trigger();
+        QTest::qWait(300);
+        still(1.6);
+        for (int i = 0; i < 3; ++i) {
+            command(window, "NextDifference")->trigger();
+            still(1.1);
+        }
+        list += QStringLiteral("file 'frame-%1.png'\n").arg(frame - 1, 3, 10, QLatin1Char('0'));   // concat needs the last one twice
+        QFile listFile(QDir(outputFolder).filePath(QStringLiteral("frames.txt")));
+        listFile.open(QIODevice::WriteOnly);
+        listFile.write(list.toUtf8());
+        command(window, "ClearCompare")->trigger();
+        QDir(QStringLiteral("/tmp/note-demo-previous")).removeRecursively();
+        QSettings().clear();
+        QDir(Themes::userFolder()).removeRecursively();
+        return 0;
+    }
+
     // 1. The main picture: the project open as a workspace, several tabs.
     window.openFile(DemoFolder);
     for (const char *file : {"README.md", "config.json", "styles.css", "src/stock.rs", "src/server.js", "src/inventory.py"}) {
