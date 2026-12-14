@@ -1,0 +1,164 @@
+#pragma once
+
+#include <QList>
+#include <QMainWindow>
+#include <QStringList>
+#include <functional>
+
+#include "PreferencesDialog.h"
+
+class QActionGroup;
+class QDockWidget;
+class QFileSystemModel;
+class QFileSystemWatcher;
+class QLabel;
+class QMenu;
+class QSplitter;
+class QTabWidget;
+class QToolBar;
+class QTreeView;
+class ClickableLabel;
+class Editor;
+class FindBar;
+class FindInFilesDialog;
+class FindReplaceDialog;
+class SearchResultsDock;
+
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+
+    Editor *openFile(const QString &path);
+    void restoreSession();
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    // Building the window
+    void buildActions();
+    void buildMenus();
+    void buildToolBar();
+    void buildStatusBar();
+    void buildDocks();
+    QMenu *buildLanguageMenu();
+    QTabWidget *createTabWidget();
+    QAction *action(const QString &text, const QKeySequence &shortcut, const std::function<void()> &slot);
+
+    // Documents and tabs
+    Editor *newDocument(QTabWidget *where = nullptr);
+    void addEditor(QTabWidget *where, Editor *editor, int index = -1);
+    Editor *currentEditor() const;
+    QTabWidget *tabsOf(Editor *editor) const;
+    QList<Editor *> editors() const;
+    Editor *findOpen(const QString &path) const;
+    void activate(Editor *editor);
+    void forEachEditor(const std::function<void(Editor *)> &call);
+
+    // Files
+    void openWithDialog();
+    bool save(Editor *editor);
+    bool saveAs(Editor *editor);
+    void saveCopyAs(Editor *editor);
+    void saveAll();
+    void reload(Editor *editor);
+    void rename(Editor *editor);
+    void moveToTrash(Editor *editor);
+    void exportAs(bool html);
+    void copyAs(bool html);
+    void print();
+
+    // Closing
+    bool closeEditor(Editor *editor, bool askToSave = true);
+    void closeMany(const QList<Editor *> &list);
+    bool confirmDiscard(Editor *editor);
+    void restoreClosed();
+
+    // Recent files
+    void addRecent(const QString &path);
+    void rebuildRecentMenu();
+
+    // Watching files for outside changes
+    void watch(Editor *editor);
+    void onFileChanged(const QString &path);
+
+    // Display
+    void refreshTab(Editor *editor);
+    void refreshWindow();
+    void refreshStatus();
+    void showTabMenu(QTabWidget *where, const QPoint &position);
+
+    // Search
+    void openFind(bool replacing);
+    void findNext(bool forward);
+    void selectAndFind(bool forward);
+    void openQuickFind();
+    void quickFind(bool forward);
+    void searchAndBookmark();
+    void goToLine();
+    void openLocation(const QString &path, int line, int column, int length);
+
+    // Views
+    void moveToOtherView(Qt::Orientation orientation);
+    void openFolderAsWorkspace(const QString &folder = QString());
+    void applyPreferences();
+    void toggleFullScreen();
+
+    // Session
+    void saveSession();
+    QString sessionFolder() const;
+
+    QSplitter *splitter;
+    QTabWidget *primaryTabs;
+    QTabWidget *secondaryTabs;
+    QTabWidget *activeTabs;
+    FindBar *findBar;
+    QToolBar *toolBar;
+
+    FindReplaceDialog *findDialog = nullptr;
+    FindInFilesDialog *findInFilesDialog = nullptr;
+    SearchResultsDock *resultsDock = nullptr;
+    QDockWidget *workspaceDock = nullptr;
+    QTreeView *workspaceTree = nullptr;
+    QFileSystemModel *workspaceModel = nullptr;
+    QFileSystemWatcher *watcher = nullptr;
+
+    QLabel *typeLabel;
+    QLabel *sizeLabel;
+    QLabel *positionLabel;
+    QLabel *eolLabel;
+    QLabel *encodingLabel;
+    ClickableLabel *overtypeLabel;
+
+    QActionGroup *languageGroup = nullptr;
+    QMenu *recentMenu = nullptr;
+    QAction *wrapAction = nullptr;
+    QAction *whitespaceAction = nullptr;
+    QAction *eolAction = nullptr;
+    QAction *allCharsAction = nullptr;
+    QAction *indentGuideAction = nullptr;
+    QAction *wrapSymbolAction = nullptr;
+    QAction *lineNumbersAction = nullptr;
+    QAction *toolBarAction = nullptr;
+    QAction *statusBarAction = nullptr;
+
+    // Actions shared by the menus and the tool bar
+    QAction *newAction, *openAction, *saveAction, *saveAllAction, *closeAction, *closeAllAction;
+    QAction *cutAction, *copyAction, *pasteAction, *undoAction, *redoAction;
+    QAction *findAction, *replaceAction, *zoomInAction, *zoomOutAction;
+
+    Preferences prefs;
+    QStringList recentFiles;
+    QStringList recentlyClosed;
+    QString lastFindText;
+    int lastFindFlags = 0;
+    int untitledCounter = 0;
+    int zoom = 0;
+    bool quitting = false;
+};

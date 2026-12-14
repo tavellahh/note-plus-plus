@@ -1,0 +1,44 @@
+#include "Icons.h"
+
+#include <QFile>
+#include <QHash>
+#include <QPainter>
+#include <QPixmap>
+#include <QSvgRenderer>
+
+QIcon Icons::get(const QString &name, const QColor &colour)
+{
+    static QHash<QString, QIcon> cache;
+
+    const QString key = name + QLatin1Char('|') + (colour.isValid() ? colour.name() : QString());
+    if (const auto found = cache.constFind(key); found != cache.constEnd()) {
+        return found.value();
+    }
+
+    QFile file(QStringLiteral(":/icons/%1.svg").arg(name));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QIcon();
+    }
+
+    QByteArray svg = file.readAll();
+    if (colour.isValid()) {
+        svg.replace("#3a3a3a", colour.name().toLatin1());
+    }
+
+    // Drawn once at each size the tool bar and the tabs ask for, at twice the
+    // resolution so it stays sharp on a Retina screen.
+    QSvgRenderer renderer(svg);
+    QIcon icon;
+    for (const int side : {16, 20, 24, 32}) {
+        QPixmap pixmap(side * 2, side * 2);
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        renderer.render(&painter);
+        painter.end();
+        pixmap.setDevicePixelRatio(2.0);
+        icon.addPixmap(pixmap);
+    }
+
+    cache.insert(key, icon);
+    return icon;
+}

@@ -1,0 +1,23 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/file-plus.svg</file>
+        <file>icons/folder-open.svg</file>
+        <file>icons/save.svg</file>
+        <file>icons/save-all.svg</file>
+        <file>icons/x.svg</file>
+        <file>icons/circle-x.svg</file>
+        <file>icons/scissors.svg</file>
+        <file>icons/copy.svg</file>
+        <file>icons/clipboard-paste.svg</file>
+        <file>icons/undo-2.svg</file>
+        <file>icons/redo-2.svg</file>
+        <file>icons/search.svg</file>
+        <file>icons/replace.svg</file>
+        <file>icons/zoom-in.svg</file>
+        <file>icons/zoom-out.svg</file>
+        <file>icons/wrap-text.svg</file>
+        <file>icons/pilcrow.svg</file>
+        <file>icons/indent-increase.svg</file>
+        <file>icons/bookmark.svg</file>
+    </qresource>
+</RCC>
