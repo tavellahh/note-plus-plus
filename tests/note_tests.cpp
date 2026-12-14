@@ -500,6 +500,41 @@ private slots:
         Themes::setCurrent(QStringLiteral("Classic"));
     }
 
+    void doubleClickEmptyTabStripOpensNewTab()
+    {
+        MainWindow window;
+        window.resize(900, 500);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->objectName() == QStringLiteral("New")) {
+                action->trigger();
+                break;
+            }
+        }
+        QTabWidget *tabs = nullptr;
+        for (QTabWidget *candidate : window.findChildren<QTabWidget *>()) {
+            if (candidate->isVisible() && candidate->count() > 0) {
+                tabs = candidate;
+                break;
+            }
+        }
+        QVERIFY(tabs != nullptr);
+        const int before = tabs->count();
+        const QRect bar = tabs->tabBar()->geometry();
+        QVERIFY(bar.right() < tabs->width() - 50);   // there is empty strip to click on
+        // Qt delivers a double click as press, release, double click, release.
+        const QPoint empty(tabs->width() - 30, bar.center().y());
+        QTest::mouseDClick(tabs, Qt::LeftButton, Qt::NoModifier, empty);
+        QCOMPARE(tabs->count(), before + 1);
+        // And on the tab bar itself, past the last tab, as before.
+        const QPoint onBar(tabs->tabBar()->width() - 2, tabs->tabBar()->height() / 2);
+        if (tabs->tabBar()->tabAt(onBar) < 0) {
+            QTest::mouseDClick(tabs->tabBar(), Qt::LeftButton, Qt::NoModifier, onBar);
+            QCOMPARE(tabs->count(), before + 2);
+        }
+    }
+
     void compareLines()
     {
         auto split = [](const char *text) { return QByteArray(text).split('\n'); };

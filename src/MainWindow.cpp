@@ -322,6 +322,7 @@ QTabWidget *MainWindow::createTabWidget()
     tabs->setUsesScrollButtons(true);
     tabs->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
     tabs->tabBar()->installEventFilter(this);
+    tabs->installEventFilter(this);   // the strip right of the last tab belongs to the tab widget
 
     connect(tabs, &QTabWidget::currentChanged, this, [this, tabs]() {
         activeTabs = tabs;
@@ -1875,6 +1876,18 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
                 newDocument(where);
                 return true;
             }
+        }
+    }
+    // The tab bar is only as wide as its tabs: a double click further right,
+    // on the same strip, reaches the tab widget instead.
+    if (auto *where = qobject_cast<QTabWidget *>(watched); where != nullptr && (where == primaryTabs || where == secondaryTabs)
+        && event->type() == QEvent::MouseButtonDblClick) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        const QRect bar = where->tabBar()->geometry();
+        if (mouse->button() == Qt::LeftButton && mouse->position().y() >= bar.top() && mouse->position().y() <= bar.bottom()
+            && mouse->position().x() > bar.right()) {
+            newDocument(where);
+            return true;
         }
     }
     return QMainWindow::eventFilter(watched, event);
