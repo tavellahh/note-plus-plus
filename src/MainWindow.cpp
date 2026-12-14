@@ -1,3 +1,12 @@
+// This file is part of Note++, https://github.com/tavellahh/note-plus-plus
+// Copyright (C) 2026 Hernan Tavella and the Note++ contributors
+//
+// Note++ is free software: you can redistribute it and/or modify it under the
+// terms of the GNU General Public License as published by the Free Software
+// Foundation, either version 3 of the License, or (at your option) any later
+// version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE file.
+// Additional term (section 7b): see the NOTICE file.
+
 #include "MainWindow.h"
 
 #include <QAction>
@@ -893,8 +902,9 @@ void MainWindow::buildMenus()
         Alerts::about(this, tr("About Note++"),
             tr("<h3>Note++ %1</h3>"
                "<p>A text editor for macOS.</p>"
-               "<p>Copyright 2026 Hernan Tavella.<br>"
-               "Released under the GNU General Public License, version 3.</p>"
+               "<p>Copyright 2026 Hernan Tavella and the Note++ contributors.<br>"
+               "Free software, released under the GNU General Public License, version 3.</p>"
+               "<p><a href=\"https://github.com/tavellahh/note-plus-plus\">github.com/tavellahh/note-plus-plus</a></p>"
                "<p>Text editing by Scintilla and Lexilla, copyright Neil Hodgson.<br>"
                "Icons by Lucide, ISC license.</p>")
                 .arg(QApplication::applicationVersion()));

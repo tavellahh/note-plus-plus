@@ -155,13 +155,15 @@ again, so they can be refreshed after a change. A window appears on screen while
 
 ## Contributing
 
-Issues and pull requests are welcome. Fork the repository, work on a branch and open a pull request
-against `main`.
+Note++ is free and open to everyone. Issues, ideas, themes and pull requests are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Note++ is copyright 2026 Hernan Tavella and released under the GNU General Public License,
-version 3. See [LICENSE](LICENSE).
+Note++ is copyright 2026 Hernan Tavella and the Note++ contributors, and is free software under the
+GNU General Public License, version 3 ([LICENSE](LICENSE)). You can use, change and share it; if you
+distribute Note++ or a work based on it, keep the attribution described in [NOTICE](NOTICE):
+"Based on Note++ by Hernan Tavella and the Note++ contributors".
 
 Text editing is done by [Scintilla and Lexilla](https://www.scintilla.org), copyright Neil Hodgson,
 used under their own license, included in `thirdparty/`. Tool bar icons are from

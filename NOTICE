@@ -1,0 +1,26 @@
+Note++
+Copyright (C) 2026 Hernan Tavella and the Note++ contributors
+https://github.com/tavellahh/note-plus-plus
+
+Note++ is free software, licensed under the GNU General Public License,
+version 3 (see LICENSE).
+
+Additional term, under section 7(b) of the GNU GPL version 3
+-------------------------------------------------------------
+
+Anyone who conveys Note++, or a work based on it, in source or binary form,
+must preserve the following attribution in the work's documentation (for
+example its README) and, if the work has an interactive user interface, in
+its About box or equivalent:
+
+    Based on Note++ by Hernan Tavella and the Note++ contributors,
+    https://github.com/tavellahh/note-plus-plus
+
+The copyright notices and this NOTICE file must also be kept in the source.
+
+Third-party components
+----------------------
+
+- Scintilla and Lexilla, copyright Neil Hodgson, under their own license,
+  see thirdparty/scintilla/License.txt and thirdparty/lexilla/License.txt.
+- Lucide icons, ISC license, see resources/icons/LICENSE.txt.

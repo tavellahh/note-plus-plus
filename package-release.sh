@@ -11,6 +11,7 @@ set -e
 cd "$(dirname "$0")"
 
 QT="$(brew --prefix qt)"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 VERSION="$(sed -n 's/^ *VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -1)"
 STAGE="build/release"
 APP="$STAGE/Note++.app"
@@ -22,9 +23,9 @@ cmake --build build --parallel
 
 echo "==> Bundling Qt"
 mkdir -p "$STAGE" dist
-ditto "build/src/Note++.app" "$APP.new"
-[ -d "$APP" ] && mv "$APP" "$STAGE/previous-$(date +%s).app"
-mv "$APP.new" "$APP"
+# Start from a clean copy: an old bundle goes to the Trash, not next to the new one.
+[ -d "$APP" ] && mv "$APP" "$HOME/.Trash/Note++ release $(date +%s).app"
+ditto "build/src/Note++.app" "$APP"
 "$QT/bin/macdeployqt" "$APP" -always-overwrite > /dev/null
 xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
@@ -35,6 +36,10 @@ if find "$APP" -type f -perm -u+x -exec otool -L {} \; 2>/dev/null | grep -q "/o
   echo "error: the application still depends on Homebrew" >&2
   exit 1
 fi
+
+# Keep this copy out of "Open With": only the installed application should be there.
+"$LSREGISTER" -u "$PWD/$APP" 2>/dev/null || true
+"$LSREGISTER" -u "$PWD/build/src/Note++.app" 2>/dev/null || true
 
 echo "==> Packing"
 ditto -c -k --keepParent "$APP" "$ZIP"

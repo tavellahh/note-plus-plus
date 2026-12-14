@@ -40,8 +40,10 @@ else
   echo "    signed ad-hoc"
 fi
 
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
-  -f "$APP_INSTALLED" 2>/dev/null || true
+# Only the installed copy should appear in "Open With", not the one in build/.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREGISTER" -u "$PWD/$APP_BUILT" 2>/dev/null || true
+"$LSREGISTER" -f "$APP_INSTALLED" 2>/dev/null || true
 
 echo "==> Done: $APP_INSTALLED"
 if [ "$1" != "--no-run" ]; then
