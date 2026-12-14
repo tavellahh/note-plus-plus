@@ -11,6 +11,9 @@
 #include "Editor.h"
 #include "Languages.h"
 #include "MainWindow.h"
+#include "FindInFiles.h"
+#include <QTreeWidget>
+#include <QLabel>
 #include "Scintilla.h"
 
 namespace
@@ -352,6 +355,37 @@ private slots:
         QVERIFY(texts.contains("original\n edited"));
         QVERIFY(texts.contains("scratch notes"));
         QCOMPARE(dirty, 2);
+    }
+
+    void findInFiles()
+    {
+        QTemporaryDir dir;
+        QDir(dir.path()).mkpath("sub");
+        writeFile(dir.filePath("a.txt"), "hola mundo\nnada\nHola otra vez hola\n");
+        writeFile(dir.filePath("sub/b.py"), "print('hola')\n");
+        writeFile(dir.filePath("c.bin"), QByteArray("hola\0\0binario", 14));
+
+        SearchResultsDock dock;
+        FileSearch search;
+        search.text = "hola";
+        search.folder = dir.path();
+        dock.run(search);
+        auto *tree = dock.findChild<QTreeWidget *>();
+        QCOMPARE(tree->topLevelItemCount(), 2);   // the binary file is skipped
+        QVERIFY(dock.findChild<QLabel *>()->text().contains("4 hits in 2 files"));
+
+        search.matchCase = true;
+        search.patterns = {"*.txt"};
+        dock.run(search);
+        QCOMPARE(tree->topLevelItemCount(), 1);
+        QVERIFY(dock.findChild<QLabel *>()->text().contains("2 hits in 1 files"));
+
+        search.subfolders = true;
+        search.patterns = {};
+        search.regex = true;
+        search.text = "print\\(.*\\)";
+        dock.run(search);
+        QCOMPARE(tree->topLevelItemCount(), 1);
     }
 
     void openingTheSameFileTwiceReusesTheTab()
