@@ -1,0 +1,32 @@
+{
+    "name": "Double Dragon",
+    "dark": true,
+    "colors": {
+        "background": "#0d1b2a",
+        "foreground": "#e0e6ef",
+        "caret": "#f4c430",
+        "caretLine": "#13263a",
+        "selection": "#263f5c",
+        "lineNumbers": "#56708f",
+        "margin": "#0a1522",
+        "foldMargin": "#0d1b2a",
+        "indentGuide": "#1c3048",
+        "braceMatch": "#7a2530",
+        "whitespace": "#1c3048",
+        "comment": "#6f86a3",
+        "keyword": "#f4c430",
+        "type": "#e63946",
+        "string": "#a8dadc",
+        "number": "#ff8fa3",
+        "operator": "#c9d6e6",
+        "preprocessor": "#c77dff",
+        "attribute": "#e63946",
+        "removed": "#e63946",
+        "chrome": "#0a1522",
+        "chromeText": "#f4c430",
+        "tab": "#11202f",
+        "tabText": "#8199b5",
+        "accent": "#e63946",
+        "border": "#1c3048"
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "name": "Arcade Cabinet",
+    "dark": true,
+    "colors": {
+        "background": "#050505",
+        "foreground": "#e8e8e8",
+        "caret": "#ffff55",
+        "caretLine": "#121212",
+        "selection": "#2b2b6b",
+        "lineNumbers": "#5a5a5a",
+        "margin": "#000000",
+        "foldMargin": "#050505",
+        "indentGuide": "#1c1c1c",
+        "braceMatch": "#5555ff",
+        "whitespace": "#1c1c1c",
+        "comment": "#8080ff",
+        "keyword": "#ff5555",
+        "type": "#55ffff",
+        "string": "#ffff55",
+        "number": "#55ff55",
+        "operator": "#dddddd",
+        "preprocessor": "#ff55ff",
+        "attribute": "#ffaa00",
+        "removed": "#ffaa00",
+        "chrome": "#000000",
+        "chromeText": "#ff5555",
+        "tab": "#0e0e0e",
+        "tabText": "#9a9a9a",
+        "accent": "#ff5555",
+        "border": "#1c1c1c"
+    }
+}

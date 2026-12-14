@@ -1,0 +1,32 @@
+{
+    "name": "Outrun Neon",
+    "dark": true,
+    "colors": {
+        "background": "#1a0b2e",
+        "foreground": "#f5e6ff",
+        "caret": "#05d9e8",
+        "caretLine": "#26113f",
+        "selection": "#4a1d6e",
+        "lineNumbers": "#7b4fa6",
+        "margin": "#140824",
+        "foldMargin": "#1a0b2e",
+        "indentGuide": "#2f1550",
+        "braceMatch": "#ff2a6d",
+        "whitespace": "#4b2a6b",
+        "comment": "#8b6bb0",
+        "keyword": "#ff2a6d",
+        "type": "#05d9e8",
+        "string": "#f9f871",
+        "number": "#ff9e00",
+        "operator": "#ff71ce",
+        "preprocessor": "#b967ff",
+        "attribute": "#01cdfe",
+        "removed": "#ff2a6d",
+        "chrome": "#120622",
+        "chromeText": "#ff71ce",
+        "tab": "#1f0d36",
+        "tabText": "#a77fd1",
+        "accent": "#05d9e8",
+        "border": "#3a1a5e"
+    }
+}

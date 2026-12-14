@@ -1,0 +1,32 @@
+{
+    "name": "Final Fight",
+    "dark": true,
+    "colors": {
+        "background": "#1c1424",
+        "foreground": "#f3e3cf",
+        "caret": "#ffb000",
+        "caretLine": "#2a1d33",
+        "selection": "#5a2a3a",
+        "lineNumbers": "#7d6380",
+        "margin": "#160f1c",
+        "foldMargin": "#1c1424",
+        "indentGuide": "#33243d",
+        "braceMatch": "#8a3a2a",
+        "whitespace": "#33243d",
+        "comment": "#8d7a8f",
+        "keyword": "#ff7a1a",
+        "type": "#ff3d3d",
+        "string": "#ffd23f",
+        "number": "#ff9ec4",
+        "operator": "#e8c9a8",
+        "preprocessor": "#c77dff",
+        "attribute": "#4cc9f0",
+        "removed": "#4cc9f0",
+        "chrome": "#160f1c",
+        "chromeText": "#ffb000",
+        "tab": "#24192d",
+        "tabText": "#a78aa8",
+        "accent": "#ff7a1a",
+        "border": "#33243d"
+    }
+}

@@ -10,7 +10,7 @@ you arrange yourself.
 
 ## Themes
 
-Ten themes are included, and you can make and share your own (see [Your own themes](#your-own-themes)).
+Sixteen themes are included, and you can make and share your own (see [Your own themes](#your-own-themes)).
 
 | | |
 | --- | --- |
@@ -19,6 +19,18 @@ Ten themes are included, and you can make and share your own (see [Your own them
 | ![Mint](docs/screenshots/theme-mint.png) **Mint** | ![Ocean](docs/screenshots/theme-ocean.png) **Ocean** |
 | ![Lavender](docs/screenshots/theme-lavender.png) **Lavender** | ![Ember](docs/screenshots/theme-ember.png) **Ember** |
 | ![High Contrast](docs/screenshots/theme-high-contrast.png) **High Contrast** | ![Sunset](docs/screenshots/theme-sunset.png) **Sunset** |
+| ![Outrun Neon](docs/screenshots/theme-outrun-neon.png) **Outrun Neon** | ![Obsidian](docs/screenshots/theme-obsidian.png) **Obsidian** |
+
+Inspired by the arcade games of the late 80s and early 90s:
+
+| | |
+| --- | --- |
+| ![Final Fight](docs/screenshots/theme-final-fight.png) **Final Fight** | ![Ninja Turtles](docs/screenshots/theme-ninja-turtles.png) **Ninja Turtles** |
+| ![Double Dragon](docs/screenshots/theme-double-dragon.png) **Double Dragon** | ![Arcade Cabinet](docs/screenshots/theme-arcade-cabinet.png) **Arcade Cabinet** |
+
+<sub>Final Fight is a trademark of Capcom, Double Dragon of Arc System Works, and Teenage Mutant
+Ninja Turtles of Viacom International. These are fan colour schemes named after the games that
+inspired them; Note++ is not affiliated with or endorsed by the trademark owners.</sub>
 
 ## What it does
 

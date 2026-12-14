@@ -1,0 +1,32 @@
+{
+    "name": "Ninja Turtles",
+    "dark": true,
+    "colors": {
+        "background": "#0f1f16",
+        "foreground": "#d9f2dc",
+        "caret": "#7bd389",
+        "caretLine": "#16291e",
+        "selection": "#2c4a35",
+        "lineNumbers": "#4f7a5a",
+        "margin": "#0b1811",
+        "foldMargin": "#0f1f16",
+        "indentGuide": "#1f3527",
+        "braceMatch": "#3a6b46",
+        "whitespace": "#1f3527",
+        "comment": "#6e8f74",
+        "keyword": "#3a86ff",
+        "type": "#ff9f1c",
+        "string": "#ffd166",
+        "number": "#ef476f",
+        "operator": "#b8e0bf",
+        "preprocessor": "#b06ce6",
+        "attribute": "#ef476f",
+        "removed": "#ef476f",
+        "chrome": "#0b1811",
+        "chromeText": "#7bd389",
+        "tab": "#13261b",
+        "tabText": "#7fa587",
+        "accent": "#7bd389",
+        "border": "#1f3527"
+    }
+}
