@@ -15,6 +15,7 @@ Imported themes are copied to `~/Library/Application Support/Tavella/Note++/them
 ```json
 {
     "name": "My Theme",
+    "category": "Retro Games",
     "dark": true,
     "colors": {
         "background": "#1e1e1e",
@@ -23,7 +24,9 @@ Imported themes are copied to `~/Library/Application Support/Tavella/Note++/them
 }
 ```
 
-`name` is required. `dark` says whether it is a dark theme. Any colour left out is taken from
+`name` is required. `category` is optional and picks the group in the theme menu (Light, Dark,
+Retro Games, Retro & Neon or a new one); without it the theme goes under Light or Dark.
+`dark` says whether it is a dark theme. Any colour left out is taken from
 Classic for a light theme and from Charcoal for a dark one, so a theme can be as short as a few
 lines.
 
