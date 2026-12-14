@@ -18,6 +18,7 @@ Preferences Preferences::load()
     p.reloadSilently = settings.value(QStringLiteral("prefs/reloadSilently"), p.reloadSilently).toBool();
     p.showToolBar = settings.value(QStringLiteral("prefs/showToolBar"), p.showToolBar).toBool();
     p.showStatusBar = settings.value(QStringLiteral("prefs/showStatusBar"), p.showStatusBar).toBool();
+    p.menuInWindow = settings.value(QStringLiteral("prefs/menuInWindow"), p.menuInWindow).toBool();
     return p;
 }
 
@@ -31,6 +32,7 @@ void Preferences::save() const
     settings.setValue(QStringLiteral("prefs/reloadSilently"), reloadSilently);
     settings.setValue(QStringLiteral("prefs/showToolBar"), showToolBar);
     settings.setValue(QStringLiteral("prefs/showStatusBar"), showStatusBar);
+    settings.setValue(QStringLiteral("prefs/menuInWindow"), menuInWindow);
 }
 
 PreferencesDialog::PreferencesDialog(const Preferences &current, QWidget *parent)
@@ -55,6 +57,9 @@ PreferencesDialog::PreferencesDialog(const Preferences &current, QWidget *parent
     showStatusBar = new QCheckBox(tr("Show the status bar"), this);
     showStatusBar->setChecked(current.showStatusBar);
 
+    menuInWindow = new QCheckBox(tr("Menus inside the window, above the tool bar (after restarting)"), this);
+    menuInWindow->setChecked(current.menuInWindow);
+
     auto *form = new QFormLayout;
     form->addRow(tr("Tab size:"), tabWidth);
     form->addRow(QString(), useTabs);
@@ -63,6 +68,7 @@ PreferencesDialog::PreferencesDialog(const Preferences &current, QWidget *parent
     form->addRow(QString(), reloadSilently);
     form->addRow(QString(), showToolBar);
     form->addRow(QString(), showStatusBar);
+    form->addRow(QString(), menuInWindow);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -83,5 +89,6 @@ Preferences PreferencesDialog::preferences() const
     p.reloadSilently = reloadSilently->isChecked();
     p.showToolBar = showToolBar->isChecked();
     p.showStatusBar = showStatusBar->isChecked();
+    p.menuInWindow = menuInWindow->isChecked();
     return p;
 }

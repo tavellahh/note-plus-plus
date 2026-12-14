@@ -366,6 +366,11 @@ private slots:
         Editor *second = window.openFile(path);
         QCOMPARE(first, second);
         QCOMPARE(window.findChildren<Editor *>().size(), 1);   // the blank tab was reused
+        QVERIFY(!first->isDirty());
+        const QString other = dir.filePath("two.json");
+        writeFile(other, "{}");
+        Editor *third = window.openFile(other);
+        QVERIFY2(!third->isDirty(), "a file opened in a new tab must not look unsaved");
     }
 };
 

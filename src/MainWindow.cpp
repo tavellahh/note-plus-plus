@@ -64,6 +64,39 @@ namespace
 {
 
 const QColor SavedColour(40, 110, 220);
+
+// Tool bar colours, in the spirit of the classic Windows editors: green to
+// create, amber to open, blue to save, red to close.
+QIcon toolIcon(const QString &name)
+{
+    struct Look { const char *name; QColor stroke; QColor fill; };
+    static const Look looks[] = {
+        {"file-plus",       QColor(30, 140, 60),  QColor(255, 255, 255)},
+        {"folder-open",     QColor(190, 120, 0),  QColor(255, 205, 80)},
+        {"save",            QColor(30, 90, 190),  QColor(120, 170, 240)},
+        {"save-all",        QColor(30, 90, 190),  QColor(120, 170, 240)},
+        {"x",               QColor(200, 40, 40),  QColor()},
+        {"circle-x",        QColor(200, 40, 40),  QColor(255, 200, 200)},
+        {"scissors",        QColor(90, 90, 110),  QColor()},
+        {"copy",            QColor(60, 100, 160), QColor(255, 255, 255)},
+        {"clipboard-paste", QColor(140, 90, 40),  QColor(240, 215, 170)},
+        {"undo-2",          QColor(40, 140, 70),  QColor()},
+        {"redo-2",          QColor(40, 140, 70),  QColor()},
+        {"search",          QColor(50, 50, 60),   QColor(200, 225, 255)},
+        {"replace",         QColor(30, 90, 190),  QColor()},
+        {"zoom-in",         QColor(30, 120, 160), QColor(210, 235, 250)},
+        {"zoom-out",        QColor(30, 120, 160), QColor(210, 235, 250)},
+        {"wrap-text",       QColor(30, 90, 190),  QColor()},
+        {"pilcrow",         QColor(30, 90, 190),  QColor()},
+        {"indent-increase", QColor(30, 90, 190),  QColor()},
+    };
+    for (const Look &look : looks) {
+        if (name == QLatin1String(look.name)) {
+            return Icons::get(name, look.stroke, look.fill);
+        }
+    }
+    return Icons::get(name);
+}
 const QColor UnsavedColour(220, 40, 40);
 const int MaxRecent = 15;
 
@@ -103,7 +136,25 @@ QToolBar#mainToolBar QToolButton:checked { background: rgba(0, 120, 215, 55); bo
 QToolButton#tabClose { border: 1px solid transparent; border-radius: 3px; padding: 0px; margin: 0px; }
 QToolButton#tabClose:hover { background: rgba(232, 17, 35, 30); border-color: rgba(232, 17, 35, 140); }
 QToolButton#tabClose:pressed { background: rgba(232, 17, 35, 70); border-color: rgba(232, 17, 35, 200); }
-QTabBar::tab { padding: 4px 6px 4px 8px; }
+QTabWidget::pane { border: none; border-top: 1px solid #a0a0a0; }
+QTabWidget::tab-bar { alignment: left; }
+QTabBar { background: #dcdcdc; }
+QTabBar::tab {
+    background: #c8c8c8; color: #505050;
+    border: 1px solid #a8a8a8; border-bottom: none;
+    border-top-left-radius: 3px; border-top-right-radius: 3px;
+    padding: 4px 4px 4px 8px; margin: 3px 1px 0px 0px; min-height: 18px;
+}
+QTabBar::tab:hover:!selected { background: #d8d8d8; }
+QTabBar::tab:selected {
+    background: #ffffff; color: #000000;
+    border-top: 3px solid #f08a00; margin-top: 1px;
+}
+QTabBar::tab:first { margin-left: 2px; }
+QTabBar::scroller { width: 20px; }
+QMenuBar { background: #f6f6f6; border-bottom: 1px solid #d8d8d8; }
+QMenuBar::item { padding: 3px 8px; background: transparent; }
+QMenuBar::item:selected { background: rgba(0, 120, 215, 40); border-radius: 3px; }
 QStatusBar QLabel { padding: 0px 8px; border-left: 1px solid #d0d0d0; }
 )";
 
@@ -179,7 +230,7 @@ MainWindow::MainWindow(QWidget *parent)
 QTabWidget *MainWindow::createTabWidget()
 {
     auto *tabs = new QTabWidget(this);
-    tabs->setDocumentMode(true);
+    tabs->setDocumentMode(false);
     tabs->setMovable(true);
     tabs->setTabsClosable(false);   // our own close buttons, see addEditor()
     tabs->setElideMode(Qt::ElideNone);
@@ -221,51 +272,51 @@ void MainWindow::buildActions()
 
     newAction = action(tr("New"), QKeySequence::New, [this]() { newDocument(); });
     newAction->setShortcuts({QKeySequence::New, QKeySequence(Qt::CTRL | Qt::Key_T)});
-    newAction->setIcon(Icons::get(QStringLiteral("file-plus")));
+    newAction->setIcon(toolIcon(QStringLiteral("file-plus")));
 
     openAction = action(tr("Open..."), QKeySequence::Open, [this]() { openWithDialog(); });
-    openAction->setIcon(Icons::get(QStringLiteral("folder-open")));
+    openAction->setIcon(toolIcon(QStringLiteral("folder-open")));
 
     saveAction = action(tr("Save"), QKeySequence::Save, [this]() { save(currentEditor()); });
-    saveAction->setIcon(Icons::get(QStringLiteral("save")));
+    saveAction->setIcon(toolIcon(QStringLiteral("save")));
 
     saveAllAction = action(tr("Save All"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S), [this]() { saveAll(); });
-    saveAllAction->setIcon(Icons::get(QStringLiteral("save-all")));
+    saveAllAction->setIcon(toolIcon(QStringLiteral("save-all")));
 
     closeAction = action(tr("Close"), QKeySequence::Close, [this]() { closeEditor(currentEditor()); });
-    closeAction->setIcon(Icons::get(QStringLiteral("x")));
+    closeAction->setIcon(toolIcon(QStringLiteral("x")));
 
     closeAllAction = action(tr("Close All"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), [this]() { closeMany(editors()); });
-    closeAllAction->setIcon(Icons::get(QStringLiteral("circle-x")));
+    closeAllAction->setIcon(toolIcon(QStringLiteral("circle-x")));
 
     cutAction = action(tr("Cut"), QKeySequence::Cut, onEditor(&ScintillaEdit::cut));
-    cutAction->setIcon(Icons::get(QStringLiteral("scissors")));
+    cutAction->setIcon(toolIcon(QStringLiteral("scissors")));
     copyAction = action(tr("Copy"), QKeySequence::Copy, onEditor(&ScintillaEdit::copy));
-    copyAction->setIcon(Icons::get(QStringLiteral("copy")));
+    copyAction->setIcon(toolIcon(QStringLiteral("copy")));
     pasteAction = action(tr("Paste"), QKeySequence::Paste, onEditor(&ScintillaEdit::paste));
-    pasteAction->setIcon(Icons::get(QStringLiteral("clipboard-paste")));
+    pasteAction->setIcon(toolIcon(QStringLiteral("clipboard-paste")));
     undoAction = action(tr("Undo"), QKeySequence::Undo, onEditor(&ScintillaEdit::undo));
-    undoAction->setIcon(Icons::get(QStringLiteral("undo-2")));
+    undoAction->setIcon(toolIcon(QStringLiteral("undo-2")));
     redoAction = action(tr("Redo"), QKeySequence(), onEditor(&ScintillaEdit::redo));
     redoAction->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), QKeySequence(Qt::CTRL | Qt::Key_Y)});
-    redoAction->setIcon(Icons::get(QStringLiteral("redo-2")));
+    redoAction->setIcon(toolIcon(QStringLiteral("redo-2")));
 
     findAction = action(tr("Find..."), QKeySequence::Find, [this]() { openFind(false); });
-    findAction->setIcon(Icons::get(QStringLiteral("search")));
+    findAction->setIcon(toolIcon(QStringLiteral("search")));
     replaceAction = action(tr("Replace..."), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F), [this]() { openFind(true); });
-    replaceAction->setIcon(Icons::get(QStringLiteral("replace")));
+    replaceAction->setIcon(toolIcon(QStringLiteral("replace")));
 
     zoomInAction = action(tr("Zoom In"), QKeySequence(), [this]() { zoom = qMin(zoom + 1, 20); forEachEditor([this](Editor *e) { e->send(SCI_SETZOOM, zoom); }); });
     zoomInAction->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Equal), QKeySequence(Qt::CTRL | Qt::Key_Plus)});
-    zoomInAction->setIcon(Icons::get(QStringLiteral("zoom-in")));
+    zoomInAction->setIcon(toolIcon(QStringLiteral("zoom-in")));
     zoomOutAction = action(tr("Zoom Out"), QKeySequence(Qt::CTRL | Qt::Key_Minus), [this]() { zoom = qMax(zoom - 1, -10); forEachEditor([this](Editor *e) { e->send(SCI_SETZOOM, zoom); }); });
-    zoomOutAction->setIcon(Icons::get(QStringLiteral("zoom-out")));
+    zoomOutAction->setIcon(toolIcon(QStringLiteral("zoom-out")));
 
     auto toggle = [this](const QString &text, const QString &icon, const std::function<void(Editor *, bool)> &apply) {
         auto *created = new QAction(text, this);
         created->setCheckable(true);
         if (!icon.isEmpty()) {
-            created->setIcon(Icons::get(icon));
+            created->setIcon(toolIcon(icon));
         }
         connect(created, &QAction::toggled, this, [this, apply](bool on) {
             forEachEditor([apply, on](Editor *editor) { apply(editor, on); });
@@ -278,7 +329,7 @@ void MainWindow::buildActions()
     eolAction = toggle(tr("Show End of Line"), QString(), [](Editor *e, bool on) { e->setLineEndingsVisible(on); });
     allCharsAction = new QAction(tr("Show All Characters"), this);
     allCharsAction->setCheckable(true);
-    allCharsAction->setIcon(Icons::get(QStringLiteral("pilcrow")));
+    allCharsAction->setIcon(toolIcon(QStringLiteral("pilcrow")));
     connect(allCharsAction, &QAction::toggled, this, [this](bool on) {
         whitespaceAction->setChecked(on);
         eolAction->setChecked(on);
@@ -672,10 +723,43 @@ void MainWindow::buildStatusBar()
         return created;
     };
 
-    typeLabel = label(0);
+    // The language and the line endings open a menu when clicked, to change them.
+    auto popup = [this](ClickableLabel *owner, const std::function<void(QMenu *)> &fill) {
+        owner->setCursor(Qt::PointingHandCursor);
+        owner->onClick = [this, owner, fill]() {
+            QMenu menu(this);
+            fill(&menu);
+            const QSize size = menu.sizeHint();
+            menu.exec(owner->mapToGlobal(QPoint(0, -size.height())));
+        };
+    };
+
+    typeLabel = new ClickableLabel(this);
+    typeLabel->setToolTip(tr("Click to change the language"));
+    popup(typeLabel, [this](QMenu *menu) {
+        menu->addActions(languageGroup->actions());
+    });
     sizeLabel = label(190);
     positionLabel = label(230);
-    eolLabel = label(110);
+    eolLabel = new ClickableLabel(this);
+    eolLabel->setMinimumWidth(110);
+    eolLabel->setToolTip(tr("Click to convert the line endings"));
+    popup(eolLabel, [this](QMenu *menu) {
+        Editor *editor = currentEditor();
+        const auto mode = editor ? editor->send(SCI_GETEOLMODE) : SC_EOL_LF;
+        const std::pair<int, QString> modes[] = {
+            {SC_EOL_CRLF, tr("Windows (CR LF)")}, {SC_EOL_LF, tr("Unix (LF)")}, {SC_EOL_CR, tr("Macintosh (CR)")}};
+        for (const auto &[value, name] : modes) {
+            QAction *item = menu->addAction(name, this, [this, value]() {
+                if (Editor *e = currentEditor()) {
+                    e->convertLineEndings(value);
+                    refreshStatus();
+                }
+            });
+            item->setCheckable(true);
+            item->setChecked(value == mode);
+        }
+    });
     encodingLabel = label(60);
     overtypeLabel = new ClickableLabel(this);
     overtypeLabel->setMinimumWidth(36);
@@ -687,7 +771,8 @@ void MainWindow::buildStatusBar()
         }
     };
 
-    statusBar()->addWidget(typeLabel, 1);
+    statusBar()->addWidget(typeLabel);
+    statusBar()->addWidget(new QWidget(this), 1);
     statusBar()->addPermanentWidget(sizeLabel);
     statusBar()->addPermanentWidget(positionLabel);
     statusBar()->addPermanentWidget(eolLabel);
@@ -1399,7 +1484,7 @@ void MainWindow::refreshTab(Editor *editor)
     }
     const int index = where->indexOf(editor);
     where->setTabText(index, editor->title());
-    where->setTabIcon(index, Icons::get(QStringLiteral("save"), editor->isDirty() ? UnsavedColour : SavedColour));
+    where->setTabIcon(index, Icons::get(QStringLiteral("save"), editor->isDirty() ? UnsavedColour : SavedColour, editor->isDirty() ? QColor(250, 170, 170) : QColor(170, 200, 245)));
     where->setTabToolTip(index, editor->hasFile() ? editor->filePath() : editor->title());
 }
 
@@ -1784,7 +1869,13 @@ void MainWindow::restoreSession()
                         editor->setFilePath(path);
                         editor->diskTime = QFileInfo(path).lastModified();
                     }
-                    editor->setForcedDirty(true);
+
+                    // Unsaved only if the text really differs from the file.
+                    QFile original(path);
+                    QFile copy(backup);
+                    const bool same = !path.isEmpty() && original.open(QIODevice::ReadOnly)
+                                      && copy.open(QIODevice::ReadOnly) && original.readAll() == copy.readAll();
+                    editor->setForcedDirty(!same);
                 }
             }
             else if (!path.isEmpty() && QFileInfo::exists(path)) {

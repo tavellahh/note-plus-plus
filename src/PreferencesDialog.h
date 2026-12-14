@@ -14,6 +14,7 @@ struct Preferences
     bool reloadSilently = false;
     bool showToolBar = true;
     bool showStatusBar = true;
+    bool menuInWindow = true;
 
     static Preferences load();
     void save() const;
@@ -35,4 +36,5 @@ private:
     QCheckBox *reloadSilently;
     QCheckBox *showToolBar;
     QCheckBox *showStatusBar;
+    QCheckBox *menuInWindow;
 };

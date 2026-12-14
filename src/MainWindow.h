@@ -129,10 +129,10 @@ private:
     QFileSystemModel *workspaceModel = nullptr;
     QFileSystemWatcher *watcher = nullptr;
 
-    QLabel *typeLabel;
+    ClickableLabel *typeLabel;
     QLabel *sizeLabel;
     QLabel *positionLabel;
-    QLabel *eolLabel;
+    ClickableLabel *eolLabel;
     QLabel *encodingLabel;
     ClickableLabel *overtypeLabel;
 

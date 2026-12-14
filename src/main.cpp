@@ -1,9 +1,16 @@
 #include "Application.h"
 #include "MainWindow.h"
+#include "PreferencesDialog.h"
 
 int main(int argc, char *argv[])
 {
     Application app(argc, argv);
+
+    // The menus live in the window, above the tool bar, as in the classic
+    // Windows editors, unless the preference says otherwise.
+    if (Preferences::load().menuInWindow) {
+        QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+    }
 
     MainWindow window;
     window.restoreSession();

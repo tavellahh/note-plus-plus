@@ -6,11 +6,11 @@
 #include <QPixmap>
 #include <QSvgRenderer>
 
-QIcon Icons::get(const QString &name, const QColor &colour)
+QIcon Icons::get(const QString &name, const QColor &colour, const QColor &fill)
 {
     static QHash<QString, QIcon> cache;
 
-    const QString key = name + QLatin1Char('|') + (colour.isValid() ? colour.name() : QString());
+    const QString key = name + QLatin1Char('|') + (colour.isValid() ? colour.name() : QString()) + QLatin1Char('|') + (fill.isValid() ? fill.name(QColor::HexArgb) : QString());
     if (const auto found = cache.constFind(key); found != cache.constEnd()) {
         return found.value();
     }
@@ -23,6 +23,10 @@ QIcon Icons::get(const QString &name, const QColor &colour)
     QByteArray svg = file.readAll();
     if (colour.isValid()) {
         svg.replace("#3a3a3a", colour.name().toLatin1());
+    }
+    if (fill.isValid()) {
+        svg.replace("fill=\"none\"", "fill=\"" + fill.name().toLatin1() + "\" fill-opacity=\""
+                    + QByteArray::number(fill.alphaF(), 'f', 2) + "\"");
     }
 
     // Drawn once at each size the tool bar and the tabs ask for, at twice the
