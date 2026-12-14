@@ -8,6 +8,7 @@
 #include "ScintillaEdit.h"
 
 struct Language;
+enum class LineKind;
 
 // One document: the text, where it lives on disk and how it is shown.
 class Editor : public ScintillaEdit
@@ -134,6 +135,14 @@ public:
 
     void toggleOvertype();
 
+    // Showing a comparison: coloured lines, a sign in the margin, blank space
+    // to keep the two sides level, and the characters that changed.
+    void clearCompare();
+    void markCompareLine(int line, LineKind kind);
+    void addComparePadding(int underLine, int lines);
+    void markCompareSpan(int line, int start, int end);
+    bool hasCompareMarks() const { return compareShown; }
+
 private:
     void applyBaseStyle();
     void setUpMargins();
@@ -159,4 +168,5 @@ private:
     const Language *currentLanguage = nullptr;
     bool lineNumbersVisible = true;
     bool forcedDirty = false;
+    bool compareShown = false;
 };

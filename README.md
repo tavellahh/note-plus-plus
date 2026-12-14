@@ -38,6 +38,16 @@ Split the window side by side or one above the other and work on two documents t
 
 ![Split view](docs/screenshots/split-view.png)
 
+### Compare files
+
+Compare two open documents, a document with a file on disk, with its last saved version or with
+the clipboard. The two sides line up, added, removed and changed lines are coloured, and the
+exact characters that changed are highlighted. Jump between differences with F7 and Shift+F7;
+both sides scroll together, and the comparison updates as you edit. Whitespace, case and empty
+lines can be ignored.
+
+![Compare](docs/screenshots/compare.png)
+
 ### A tool bar that is yours
 
 Right click the tool bar and choose **Customize Tool Bar** to pick the commands you use, put them
@@ -104,6 +114,9 @@ To share a theme with everyone, open a pull request that adds your file to the
 | Fold / Unfold level N | Command+Option+N / Command+Option+Control+N |
 | Next / Previous Tab | Control+Tab / Control+Shift+Tab |
 | Full Screen | Command+Control+F |
+| Compare / Clear Compare | Command+Option+C / Command+Option+X |
+| Compare to Saved Version | Command+Option+D |
+| Next / Previous Difference | F7 / Shift+F7 |
 
 ## Building from source
 

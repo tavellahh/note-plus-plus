@@ -6,7 +6,10 @@
 #include <QStringList>
 #include <functional>
 
+#include "Compare.h"
 #include "PreferencesDialog.h"
+
+#include <QPointer>
 
 class QActionGroup;
 class QDockWidget;
@@ -18,6 +21,8 @@ class QSplitter;
 class QTabWidget;
 class QToolBar;
 class QTreeView;
+class QTimer;
+struct Language;
 class ClickableLabel;
 class Editor;
 class FindBar;
@@ -120,6 +125,16 @@ private:
     void applyPreferences();
     void toggleFullScreen();
 
+    // Comparing two documents
+    void compareWith(Editor *right, Editor *left);
+    void runCompare();
+    void clearCompare();
+    void jumpToDifference(int where);   // 1 next, -1 previous, 2 first, -2 last
+    Editor *pickCompareTarget(Editor *current);
+    Editor *temporaryDocument(const QString &title, const QByteArray &text, const Language *language);
+    void placeInView(Editor *editor, QTabWidget *where);
+    void syncScroll(Editor *from);
+
     // Session
     void saveSession();
     QString sessionFolder() const;
@@ -166,6 +181,17 @@ private:
 
     QHash<QString, QAction *> actionsById;
     QList<QAction *> registered;
+    QPointer<Editor> compareLeft;
+    QPointer<Editor> compareRight;
+    QList<QPointer<Editor>> compareTemporary;
+    QList<QMetaObject::Connection> compareConnections;
+    CompareResult compareResult;
+    CompareOptions compareOptions;
+    QTimer *compareTimer = nullptr;
+    QLabel *compareLabel = nullptr;
+    QAction *syncScrollAction = nullptr;
+    QAction *autoRecompareAction = nullptr;
+    bool syncingScroll = false;
     Preferences prefs;
     QStringList recentFiles;
     QStringList recentlyClosed;

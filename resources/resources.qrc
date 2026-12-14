@@ -2,7 +2,10 @@
     <qresource prefix="/">
         <file>icons/arrow-down-a-z.svg</file>
         <file>icons/arrow-down-to-line.svg</file>
+        <file>icons/arrow-down.svg</file>
+        <file>icons/arrow-up.svg</file>
         <file>icons/bookmark.svg</file>
+        <file>icons/circle-slash.svg</file>
         <file>icons/circle-x.svg</file>
         <file>icons/clipboard-paste.svg</file>
         <file>icons/columns-2.svg</file>
@@ -12,6 +15,7 @@
         <file>icons/folder-open.svg</file>
         <file>icons/folder-search.svg</file>
         <file>icons/folder-tree.svg</file>
+        <file>icons/git-compare.svg</file>
         <file>icons/hash.svg</file>
         <file>icons/highlighter.svg</file>
         <file>icons/indent-increase.svg</file>

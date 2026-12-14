@@ -277,6 +277,31 @@ int main(int argc, char *argv[])
     save(framed(&customize, customize.windowTitle(), QColor("#ececec"), QColor("#303030")), QStringLiteral("customize-toolbar.png"));
     customize.hide();
 
+    // 6. Comparing an older version of a file with the current one.
+    useTheme(window, QStringLiteral("Classic"));
+    command(window, "CloseAll")->trigger();
+    {
+        QFile current(DemoFolder + QStringLiteral("/src/inventory.py"));
+        current.open(QIODevice::ReadOnly);
+        QByteArray old = current.readAll();
+        old.replace("    tags: list[str] = field(default_factory=list)\n", "");
+        old.replace("threshold: int = 5", "threshold: int = 3");
+        old.replace("        # TODO: let callers choose the sort order\n", "");
+        old.replace("duplicate SKU", "SKU already exists");
+        old.replace("    def value(self) -> Decimal:", "    def total(self) -> Decimal:");
+        QDir().mkpath(QStringLiteral("/tmp/note-demo-previous"));
+        QFile previous(QStringLiteral("/tmp/note-demo-previous/inventory.py"));
+        previous.open(QIODevice::WriteOnly);
+        previous.write(old);
+    }
+    window.openFile(QStringLiteral("/tmp/note-demo-previous/inventory.py"));
+    window.openFile(DemoFolder + QStringLiteral("/src/inventory.py"));
+    command(window, "Compare")->trigger();
+    QTest::qWait(300);
+    shoot(window, QStringLiteral("compare.png"));
+    command(window, "ClearCompare")->trigger();
+    QDir(QStringLiteral("/tmp/note-demo-previous")).removeRecursively();
+
     QSettings().clear();
     QDir(Themes::userFolder()).removeRecursively();
     for (const QString &path : std::as_const(written)) {

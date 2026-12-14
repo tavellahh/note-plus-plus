@@ -36,6 +36,7 @@
 #include <QVBoxLayout>
 
 #include "Alerts.h"
+#include "Compare.h"
 #include "ColumnDialog.h"
 #include "Editor.h"
 #include "FindBar.h"
@@ -105,6 +106,10 @@ QIcon toolIcon(const QString &name)
         {"list-x",          QColor(200, 40, 40),  QColor()},
         {"highlighter",     QColor(200, 150, 0),  QColor(255, 235, 120)},
         {"bookmark",        QColor(30, 90, 190),  QColor(120, 170, 240)},
+        {"git-compare",     QColor(120, 60, 190), QColor()},
+        {"arrow-down",      QColor(120, 60, 190), QColor()},
+        {"arrow-up",        QColor(120, 60, 190), QColor()},
+        {"circle-slash",    QColor(120, 60, 190), QColor()},
     };
     const bool dark = Themes::current().dark;
     for (const Look &look : looks) {
@@ -256,6 +261,15 @@ MainWindow::MainWindow(QWidget *parent)
     buildToolBar();
     buildStatusBar();
     buildDocks();
+
+    compareTimer = new QTimer(this);
+    compareTimer->setSingleShot(true);
+    compareTimer->setInterval(400);
+    connect(compareTimer, &QTimer::timeout, this, [this]() {
+        if (compareLeft && compareRight) {
+            runCompare();
+        }
+    });
 
     connect(findBar, &FindBar::findRequested, this, &MainWindow::quickFind);
     connect(findBar, &FindBar::closed, this, [this]() {
@@ -748,6 +762,97 @@ void MainWindow::buildMenus()
     connect(toolBarAction, &QAction::toggled, this, [this](bool on) { toolBar->setVisible(on); prefs.showToolBar = on; prefs.save(); });
     connect(statusBarAction, &QAction::toggled, this, [this](bool on) { statusBar()->setVisible(on); prefs.showStatusBar = on; prefs.save(); });
 
+    // ------------------------------------------------ Compare
+    QMenu *compare = menuBar()->addMenu(tr("&Compare"));
+    QAction *compareAction = add(compare, tr("Compare"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C), [this]() {
+        Editor *current = currentEditor();
+        if (Editor *other = pickCompareTarget(current)) {
+            compareWith(current, other);
+        }
+    });
+    setToolIcon(compareAction, QStringLiteral("git-compare"));
+    add(compare, tr("Compare with File..."), QKeySequence(), [this]() {
+        Editor *current = currentEditor();
+        const QString start = current && current->hasFile() ? QFileInfo(current->filePath()).absolutePath() : QString();
+        const QString path = QFileDialog::getOpenFileName(this, tr("Compare with File"), start);
+        if (path.isEmpty()) {
+            return;
+        }
+        Editor *other = findOpen(path);
+        if (other == nullptr) {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) {
+                Alerts::warn(this, tr("The file \"%1\" could not be opened.").arg(QFileInfo(path).fileName()), file.errorString());
+                return;
+            }
+            other = openFile(path);
+        }
+        if (other != nullptr && current != nullptr && other != current) {
+            compareWith(current, other);
+        }
+    });
+    add(compare, tr("Compare to Saved Version"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_D), [this]() {
+        Editor *current = currentEditor();
+        if (current == nullptr || !current->hasFile()) {
+            Alerts::inform(this, tr("This document has never been saved."), tr("There is no saved version to compare it with."));
+            return;
+        }
+        QFile file(current->filePath());
+        if (!file.open(QIODevice::ReadOnly)) {
+            Alerts::warn(this, tr("The saved file could not be read."), file.errorString());
+            return;
+        }
+        Editor *saved = temporaryDocument(tr("%1 (saved)").arg(current->title()), file.readAll(), current->language());
+        compareWith(current, saved);
+    });
+    add(compare, tr("Compare with Clipboard"), QKeySequence(), [this]() {
+        Editor *current = currentEditor();
+        const QString text = QApplication::clipboard()->text();
+        if (current == nullptr || text.isEmpty()) {
+            Alerts::inform(this, tr("The clipboard has no text."));
+            return;
+        }
+        Editor *clip = temporaryDocument(tr("Clipboard"), text.toUtf8(), current->language());
+        compareWith(clip, current);
+    });
+    compare->addSeparator();
+    QAction *nextDiff = add(compare, tr("Next Difference"), QKeySequence(Qt::Key_F7), [this]() { jumpToDifference(1); });
+    setToolIcon(nextDiff, QStringLiteral("arrow-down"));
+    QAction *previousDiff = add(compare, tr("Previous Difference"), QKeySequence(Qt::SHIFT | Qt::Key_F7), [this]() { jumpToDifference(-1); });
+    setToolIcon(previousDiff, QStringLiteral("arrow-up"));
+    add(compare, tr("First Difference"), QKeySequence(), [this]() { jumpToDifference(2); });
+    add(compare, tr("Last Difference"), QKeySequence(), [this]() { jumpToDifference(-2); });
+    compare->addSeparator();
+    QAction *clearAction = add(compare, tr("Clear Compare"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_X), [this]() { clearCompare(); });
+    setToolIcon(clearAction, QStringLiteral("circle-slash"));
+    compare->addSeparator();
+
+    QSettings compareSettings;
+    auto option = [this, compare, &compareSettings](const QString &text, const QString &key, bool fallback, bool *target) {
+        QAction *item = compare->addAction(text);
+        item->setCheckable(true);
+        item->setChecked(compareSettings.value(key, fallback).toBool());
+        if (target != nullptr) {
+            *target = item->isChecked();
+        }
+        connect(item, &QAction::toggled, this, [this, key, target](bool on) {
+            QSettings().setValue(key, on);
+            if (target != nullptr) {
+                *target = on;
+                if (compareLeft && compareRight) {
+                    runCompare();
+                }
+            }
+        });
+        return item;
+    };
+    option(tr("Ignore Whitespace"), QStringLiteral("compare/ignoreWhitespace"), false, &compareOptions.ignoreWhitespace);
+    option(tr("Ignore Case"), QStringLiteral("compare/ignoreCase"), false, &compareOptions.ignoreCase);
+    option(tr("Ignore Empty Lines"), QStringLiteral("compare/ignoreEmptyLines"), false, &compareOptions.ignoreEmptyLines);
+    compare->addSeparator();
+    syncScrollAction = option(tr("Synchronized Scrolling"), QStringLiteral("compare/syncScroll"), true, nullptr);
+    autoRecompareAction = option(tr("Compare Again After Edits"), QStringLiteral("compare/auto"), true, nullptr);
+
     // ------------------------------------------------ Language
     menuBar()->addMenu(buildLanguageMenu());
 
@@ -917,6 +1022,9 @@ void MainWindow::buildStatusBar()
 
     statusBar()->addWidget(typeLabel);
     statusBar()->addWidget(new QWidget(this), 1);
+    compareLabel = new QLabel(this);
+    compareLabel->hide();
+    statusBar()->addPermanentWidget(compareLabel);
     statusBar()->addPermanentWidget(sizeLabel);
     statusBar()->addPermanentWidget(positionLabel);
     statusBar()->addPermanentWidget(eolLabel);
@@ -1439,6 +1547,13 @@ bool MainWindow::closeEditor(Editor *editor, bool askToSave)
     }
     if (askToSave && !confirmDiscard(editor)) {
         return false;
+    }
+
+    if (editor == compareLeft || editor == compareRight) {
+        clearCompare();
+        if (!editors().contains(editor)) {
+            return true;   // it was a temporary document and is gone already
+        }
     }
 
     QTabWidget *where = tabsOf(editor);
@@ -2027,6 +2142,282 @@ void MainWindow::toggleFullScreen()
     isFullScreen() ? showNormal() : showFullScreen();
 }
 
+// ---------------------------------------------------------------- compare
+
+Editor *MainWindow::pickCompareTarget(Editor *current)
+{
+    if (current == nullptr) {
+        return nullptr;
+    }
+
+    // Two views open: compare what each one shows.
+    if (secondaryTabs->isVisible() && secondaryTabs->count() > 0) {
+        QTabWidget *other = tabsOf(current) == primaryTabs ? secondaryTabs : primaryTabs;
+        if (auto *editor = qobject_cast<Editor *>(other->currentWidget()); editor && editor != current) {
+            return editor;
+        }
+    }
+
+    QList<Editor *> candidates = editors();
+    candidates.removeAll(current);
+    for (const QPointer<Editor> &temporary : std::as_const(compareTemporary)) {
+        candidates.removeAll(temporary.data());
+    }
+    if (candidates.isEmpty()) {
+        Alerts::inform(this, tr("There is no other document to compare with."),
+                       tr("Open a second file, or use Compare with File, Compare to Saved Version or Compare with Clipboard."));
+        return nullptr;
+    }
+    if (candidates.size() == 1) {
+        return candidates.first();
+    }
+
+    QStringList names;
+    for (Editor *editor : std::as_const(candidates)) {
+        names << (editor->hasFile() ? QStringLiteral("%1  —  %2").arg(editor->title(), QFileInfo(editor->filePath()).absolutePath())
+                                    : editor->title());
+    }
+    bool ok = false;
+    const QString chosen = QInputDialog::getItem(this, tr("Compare"), tr("Compare \"%1\" with:").arg(current->title()),
+                                                 names, 0, false, &ok);
+    if (!ok) {
+        return nullptr;
+    }
+    return candidates.value(static_cast<int>(names.indexOf(chosen)));
+}
+
+Editor *MainWindow::temporaryDocument(const QString &title, const QByteArray &text, const Language *language)
+{
+    auto *editor = new Editor(this);
+    editor->setUntitledName(title);
+    editor->send(SCI_APPENDTEXT, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+    editor->send(SCI_EMPTYUNDOBUFFER);
+    editor->send(SCI_SETSAVEPOINT);
+    if (text.contains("\r\n")) {
+        editor->send(SCI_SETEOLMODE, SC_EOL_CRLF);
+    }
+    editor->setLanguage(language);
+    editor->send(SCI_SETREADONLY, 1);
+    addEditor(activeTabs, editor);
+    compareTemporary.append(editor);
+    return editor;
+}
+
+void MainWindow::placeInView(Editor *editor, QTabWidget *where)
+{
+    QTabWidget *from = tabsOf(editor);
+    if (from == nullptr || from == where) {
+        return;
+    }
+    from->removeTab(from->indexOf(editor));
+    addEditor(where, editor);
+    if (primaryTabs->count() == 0) {
+        newDocument(primaryTabs);
+    }
+}
+
+void MainWindow::compareWith(Editor *right, Editor *left)
+{
+    if (left == nullptr || right == nullptr || left == right) {
+        return;
+    }
+    clearCompare();
+
+    compareLeft = left;
+    compareRight = right;
+
+    // Original on the left, the other on the right, side by side.
+    splitter->setOrientation(Qt::Horizontal);
+    placeInView(left, primaryTabs);
+    placeInView(right, secondaryTabs);
+    primaryTabs->setCurrentWidget(left);
+    secondaryTabs->setCurrentWidget(right);
+    secondaryTabs->show();
+    splitter->setSizes({1, 1});
+
+    for (Editor *editor : {left, right}) {
+        editor->setWordWrap(false);   // wrapped lines would break the alignment
+        compareConnections << connect(editor, &ScintillaEditBase::updateUi, this, [this, editor](Scintilla::Update updated) {
+            if (static_cast<int>(updated) & (SC_UPDATE_V_SCROLL | SC_UPDATE_H_SCROLL)) {
+                syncScroll(editor);
+            }
+        });
+        compareConnections << connect(editor, &ScintillaEditBase::modified, this,
+            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position, Scintilla::Position,
+                   const QByteArray &, Scintilla::Position, Scintilla::FoldLevel, Scintilla::FoldLevel) {
+                if ((static_cast<int>(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) && autoRecompareAction->isChecked()) {
+                    compareTimer->start();
+                }
+            });
+    }
+
+    runCompare();
+    if (compareLeft && compareRight) {
+        activate(right);
+        jumpToDifference(2);
+    }
+}
+
+void MainWindow::runCompare()
+{
+    if (!compareLeft || !compareRight) {
+        return;
+    }
+
+    auto linesOf = [](Editor *editor) {
+        QList<QByteArray> lines;
+        const int count = editor->lineCount();
+        lines.reserve(count);
+        for (int i = 0; i < count; ++i) {
+            lines << editor->textRange(editor->positionFromLine(i), editor->lineEndPosition(i));
+        }
+        return lines;
+    };
+    const QList<QByteArray> leftLines = linesOf(compareLeft);
+    const QList<QByteArray> rightLines = linesOf(compareRight);
+    compareResult = Compare::lines(leftLines, rightLines, compareOptions);
+
+    if (compareResult.identical()) {
+        const bool firstRun = !compareLeft->hasCompareMarks() && !compareRight->hasCompareMarks();
+        const QString left = compareLeft->title();
+        const QString right = compareRight->title();
+        clearCompare();
+        if (firstRun) {
+            Alerts::inform(this, tr("The files are identical."),
+                           tr("\"%1\" and \"%2\" have the same content%3.")
+                               .arg(left, right,
+                                    compareOptions.ignoreWhitespace || compareOptions.ignoreCase || compareOptions.ignoreEmptyLines
+                                        ? tr(", with the selected Ignore options") : QString()));
+        }
+        else {
+            statusBar()->showMessage(tr("The files are now identical."), 5000);
+        }
+        return;
+    }
+
+    for (Editor *editor : {compareLeft.data(), compareRight.data()}) {
+        editor->clearCompare();
+    }
+    for (int i = 0; i < compareResult.left.size(); ++i) {
+        compareLeft->markCompareLine(i, compareResult.left[i]);
+        compareLeft->addComparePadding(i, compareResult.leftPadding[i]);
+    }
+    for (int i = 0; i < compareResult.right.size(); ++i) {
+        compareRight->markCompareLine(i, compareResult.right[i]);
+        compareRight->addComparePadding(i, compareResult.rightPadding[i]);
+    }
+    for (const auto &[left, right] : std::as_const(compareResult.changedPairs)) {
+        int startA = 0, endA = 0, startB = 0, endB = 0;
+        Compare::changedSpan(leftLines[left], rightLines[right], &startA, &endA, &startB, &endB);
+        compareLeft->markCompareSpan(left, startA, endA);
+        compareRight->markCompareSpan(right, startB, endB);
+    }
+
+    compareLabel->setText(tr("Compare: %1 added, %2 removed, %3 changed")
+                              .arg(compareResult.added).arg(compareResult.removed).arg(compareResult.changed));
+    compareLabel->show();
+    syncScroll(currentEditor() == compareLeft ? compareLeft.data() : compareRight.data());
+}
+
+void MainWindow::clearCompare()
+{
+    compareTimer->stop();
+    for (const QMetaObject::Connection &connection : std::as_const(compareConnections)) {
+        disconnect(connection);
+    }
+    compareConnections.clear();
+
+    for (Editor *editor : {compareLeft.data(), compareRight.data()}) {
+        if (editor != nullptr) {
+            editor->clearCompare();
+            editor->setWordWrap(wrapAction->isChecked());
+        }
+    }
+    compareLeft.clear();
+    compareRight.clear();
+    compareResult = CompareResult();
+    compareLabel->hide();
+
+    // The saved version and clipboard copies only existed for the comparison.
+    const QList<QPointer<Editor>> temporary = compareTemporary;
+    compareTemporary.clear();
+    for (const QPointer<Editor> &editor : temporary) {
+        if (editor) {
+            closeEditor(editor, false);
+        }
+    }
+}
+
+void MainWindow::syncScroll(Editor *from)
+{
+    if (syncingScroll || !syncScrollAction->isChecked() || !compareLeft || !compareRight) {
+        return;
+    }
+    Editor *to = from == compareLeft ? compareRight.data() : compareLeft.data();
+    if (from != compareLeft && from != compareRight) {
+        return;
+    }
+
+    // Padding that could not go above the first line shifts one side.
+    const int fromTop = from == compareLeft ? compareResult.leftTopPadding : compareResult.rightTopPadding;
+    const int toTop = from == compareLeft ? compareResult.rightTopPadding : compareResult.leftTopPadding;
+
+    syncingScroll = true;
+    to->send(SCI_SETFIRSTVISIBLELINE, qMax<sptr_t>(0, from->send(SCI_GETFIRSTVISIBLELINE) + fromTop - toTop));
+    to->send(SCI_SETXOFFSET, from->send(SCI_GETXOFFSET));
+    syncingScroll = false;
+}
+
+void MainWindow::jumpToDifference(int where)
+{
+    if (!compareLeft || !compareRight || compareResult.blocks.isEmpty()) {
+        statusBar()->showMessage(tr("Nothing is being compared. Use Compare first."), 4000);
+        return;
+    }
+
+    Editor *editor = currentEditor();
+    if (editor != compareLeft && editor != compareRight) {
+        editor = compareRight;
+    }
+    const bool left = editor == compareLeft;
+    auto lineOf = [&](int block) { return left ? compareResult.blocks[block].first : compareResult.blocks[block].second; };
+
+    const int count = static_cast<int>(compareResult.blocks.size());
+    const int caretLine = editor->currentLine() - 1;
+    int target = 0;
+    if (where == 2) {
+        target = 0;
+    }
+    else if (where == -2) {
+        target = count - 1;
+    }
+    else if (where > 0) {
+        target = 0;   // wraps to the first one
+        for (int i = 0; i < count; ++i) {
+            if (lineOf(i) > caretLine) {
+                target = i;
+                break;
+            }
+        }
+    }
+    else {
+        target = count - 1;   // wraps to the last one
+        for (int i = count - 1; i >= 0; --i) {
+            if (lineOf(i) < caretLine) {
+                target = i;
+                break;
+            }
+        }
+    }
+
+    const int line = qMin(lineOf(target), editor->lineCount() - 1);
+    editor->send(SCI_GOTOLINE, line);
+    editor->send(SCI_SETFIRSTVISIBLELINE, qMax(0, static_cast<int>(editor->send(SCI_VISIBLEFROMDOCLINE, line)) - 5));
+    activate(editor);
+    syncScroll(editor);
+    statusBar()->showMessage(tr("Difference %1 of %2").arg(target + 1).arg(count), 3000);
+}
+
 // ---------------------------------------------------------------- session
 
 QString MainWindow::sessionFolder() const
@@ -2059,7 +2450,7 @@ void MainWindow::saveSession()
     int row = 0;
     const QList<Editor *> all = editors();
     for (Editor *editor : all) {
-        if (editor->isBlankUntitled()) {
+        if (editor->isBlankUntitled() || compareTemporary.contains(editor)) {
             continue;
         }
         settings.setArrayIndex(row);

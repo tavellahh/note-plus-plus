@@ -10,6 +10,7 @@
 
 #include "ILexer.h"
 #include "Lexilla.h"
+#include "Compare.h"
 #include "Languages.h"
 #include "Scintilla.h"
 #include "Themes.h"
@@ -38,6 +39,16 @@ const int MarginFolding = 2;
 const int MarkerBookmark = 24;
 const int IndicatorMarkFirst = 8;      // styles 1 to 3 use 8, 9 and 10
 const int IndicatorOccurrences = 11;   // automatic highlight of the selected word
+const int IndicatorCompareSpan = 12;   // characters that differ in a changed line
+
+// Comparison markers: a sign in the bookmark margin and a line background.
+const int MarkerAddedSign = 17;
+const int MarkerRemovedSign = 18;
+const int MarkerChangedSign = 19;
+const int MarkerAddedLine = 20;
+const int MarkerRemovedLine = 21;
+const int MarkerChangedLine = 22;
+const int StylePadding = 250;          // style of the blank lines that keep sides level
 
 unsigned int sci(const QColor &c)
 {
@@ -139,7 +150,7 @@ void Editor::setUpMargins()
     // Bookmarks: a blue marker in a narrow margin, toggled by clicking it.
     setMarginTypeN(MarginBookmarks, SC_MARGIN_COLOUR);
     setMarginWidthN(MarginBookmarks, 14);
-    send(SCI_SETMARGINMASKN, MarginBookmarks, 1 << MarkerBookmark);
+    send(SCI_SETMARGINMASKN, MarginBookmarks, (1 << MarkerBookmark) | (1 << MarkerAddedSign) | (1 << MarkerRemovedSign) | (1 << MarkerChangedSign));
     send(SCI_SETMARGINSENSITIVEN, MarginBookmarks, 1);
     send(SCI_MARKERDEFINE, MarkerBookmark, SC_MARK_BOOKMARK);
     send(SCI_MARKERSETFORE, MarkerBookmark, rgb(0, 80, 200));
@@ -182,6 +193,31 @@ void Editor::setUpMargins()
         send(SCI_INDICSETOUTLINEALPHA, indicator, 200);
         send(SCI_INDICSETUNDER, indicator, 1);
     }
+    // Comparison colours, softer on dark themes.
+    const bool dark = theme.dark;
+    const struct { int sign; int line; char symbol; QColor back; QColor ink; } kinds[] = {
+        {MarkerAddedSign, MarkerAddedLine, '+', dark ? QColor(30, 70, 40) : QColor(214, 245, 214), QColor(30, 150, 60)},
+        {MarkerRemovedSign, MarkerRemovedLine, '-', dark ? QColor(85, 35, 38) : QColor(255, 220, 220), QColor(200, 40, 40)},
+        {MarkerChangedSign, MarkerChangedLine, '~', dark ? QColor(80, 70, 30) : QColor(255, 243, 196), QColor(190, 130, 0)},
+    };
+    for (const auto &kind : kinds) {
+        send(SCI_MARKERDEFINE, kind.sign, SC_MARK_CHARACTER + kind.symbol);
+        send(SCI_MARKERSETFORE, kind.sign, sci(kind.ink));
+        send(SCI_MARKERSETBACK, kind.sign, sci(theme.margin));
+        send(SCI_MARKERDEFINE, kind.line, SC_MARK_BACKGROUND);
+        send(SCI_MARKERSETBACK, kind.line, sci(kind.back));
+    }
+    send(SCI_INDICSETSTYLE, IndicatorCompareSpan, INDIC_FULLBOX);
+    send(SCI_INDICSETFORE, IndicatorCompareSpan, sci(dark ? QColor(200, 160, 40) : QColor(255, 190, 60)));
+    send(SCI_INDICSETALPHA, IndicatorCompareSpan, dark ? 90 : 120);
+    send(SCI_INDICSETOUTLINEALPHA, IndicatorCompareSpan, 0);
+    send(SCI_INDICSETUNDER, IndicatorCompareSpan, 1);
+
+    // Padding lines: an empty band in a neutral colour.
+    send(SCI_STYLESETBACK, StylePadding, sci(dark ? theme.background.lighter(130) : QColor(236, 236, 236)));
+    send(SCI_STYLESETFORE, StylePadding, sci(theme.lineNumbers));
+    send(SCI_ANNOTATIONSETVISIBLE, ANNOTATION_STANDARD);
+
     send(SCI_INDICSETSTYLE, IndicatorOccurrences, INDIC_ROUNDBOX);
     send(SCI_INDICSETFORE, IndicatorOccurrences, rgb(0, 200, 0));
     send(SCI_INDICSETALPHA, IndicatorOccurrences, 70);
@@ -1419,4 +1455,68 @@ void Editor::foldLevel(int level, bool fold)
 void Editor::toggleOvertype()
 {
     send(SCI_EDITTOGGLEOVERTYPE);
+}
+
+// ---------------------------------------------------------------- comparison
+
+void Editor::clearCompare()
+{
+    for (const int marker : {MarkerAddedSign, MarkerRemovedSign, MarkerChangedSign,
+                             MarkerAddedLine, MarkerRemovedLine, MarkerChangedLine}) {
+        send(SCI_MARKERDELETEALL, marker);
+    }
+    send(SCI_SETINDICATORCURRENT, IndicatorCompareSpan);
+    send(SCI_INDICATORCLEARRANGE, 0, send(SCI_GETLENGTH));
+    send(SCI_ANNOTATIONCLEARALL);
+    send(SCI_SETCARETLINEFRAME, 0);
+    compareShown = false;
+}
+
+void Editor::markCompareLine(int line, LineKind kind)
+{
+    if (!compareShown) {
+        // A frame instead of a filled line, so the comparison colours show through.
+        send(SCI_SETCARETLINEFRAME, 2);
+    }
+    compareShown = true;
+    switch (kind) {
+    case LineKind::Added:
+        send(SCI_MARKERADD, line, MarkerAddedSign);
+        send(SCI_MARKERADD, line, MarkerAddedLine);
+        break;
+    case LineKind::Removed:
+        send(SCI_MARKERADD, line, MarkerRemovedSign);
+        send(SCI_MARKERADD, line, MarkerRemovedLine);
+        break;
+    case LineKind::Changed:
+        send(SCI_MARKERADD, line, MarkerChangedSign);
+        send(SCI_MARKERADD, line, MarkerChangedLine);
+        break;
+    case LineKind::Same:
+        break;
+    }
+}
+
+void Editor::addComparePadding(int underLine, int lines)
+{
+    if (lines <= 0) {
+        return;
+    }
+    compareShown = true;
+    QByteArray text(" ");
+    for (int i = 1; i < lines; ++i) {
+        text += "\n ";
+    }
+    send(SCI_ANNOTATIONSETTEXT, underLine, reinterpret_cast<sptr_t>(text.constData()));
+    send(SCI_ANNOTATIONSETSTYLE, underLine, StylePadding);
+}
+
+void Editor::markCompareSpan(int line, int start, int end)
+{
+    if (end <= start) {
+        return;
+    }
+    const auto from = send(SCI_POSITIONFROMLINE, line) + start;
+    send(SCI_SETINDICATORCURRENT, IndicatorCompareSpan);
+    send(SCI_INDICATORFILLRANGE, from, end - start);
 }

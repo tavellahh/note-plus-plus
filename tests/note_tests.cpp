@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "Compare.h"
 #include "Editor.h"
 #include "Languages.h"
 #include "Themes.h"
@@ -440,6 +441,109 @@ private slots:
         const auto back = e.send(SCI_STYLEGETBACK, STYLE_DEFAULT);
         QCOMPARE(QColor(back & 0xFF, (back >> 8) & 0xFF, (back >> 16) & 0xFF), Themes::byName("Midnight").background);
         Themes::setCurrent("Classic");
+    }
+
+    void compareLines()
+    {
+        auto split = [](const char *text) { return QByteArray(text).split('\n'); };
+
+        QVERIFY(Compare::lines(split("a\nb\nc"), split("a\nb\nc"), {}).identical());
+
+        // a changed into B, b removed, d added at the end.
+        const CompareResult r = Compare::lines(split("a\nb\nc"), split("B\nc\nd"), {});
+        QCOMPARE(r.changed, 1);
+        QCOMPARE(r.removed, 1);
+        QCOMPARE(r.added, 1);
+        QCOMPARE(r.left[0], LineKind::Changed);
+        QCOMPARE(r.left[1], LineKind::Removed);
+        QCOMPARE(r.left[2], LineKind::Same);
+        QCOMPARE(r.right[2], LineKind::Added);
+        QCOMPARE(r.blocks.size(), 2);
+
+        // Padding keeps both sides the same height.
+        const CompareResult p = Compare::lines(split("1\n2\n3\n4\n5"), split("1\n5"), {});
+        QCOMPARE(p.removed, 3);
+        QCOMPARE(p.rightPadding[0], 3);
+        int leftHeight = static_cast<int>(p.left.size()) + p.leftTopPadding;
+        int rightHeight = static_cast<int>(p.right.size()) + p.rightTopPadding;
+        for (int n : p.leftPadding) leftHeight += n;
+        for (int n : p.rightPadding) rightHeight += n;
+        QCOMPARE(leftHeight, rightHeight);
+
+        // Inserted at the very top: the padding goes above the first line.
+        const CompareResult top = Compare::lines(split("x"), split("new\nx"), {});
+        QCOMPARE(top.added, 1);
+        QCOMPARE(top.leftTopPadding, 1);
+
+        int sa = 0, ea = 0, sb = 0, eb = 0;
+        Compare::changedSpan("price = 10;", "price = 250;", &sa, &ea, &sb, &eb);
+        QCOMPARE(sa, 8);
+        QCOMPARE(ea, 9);
+        QCOMPARE(sb, 8);
+        QCOMPARE(eb, 10);
+
+        // A larger check: matches go forward on both sides and really are equal.
+        QVector<quint64> a, b;
+        for (int i = 0; i < 400; ++i) { a << (i * 7919) % 13; b << (i * 104729) % 11; }
+        const auto m = Compare::matches(a, b);
+        QVERIFY(m.size() > 50);
+        for (int i = 0; i < m.size(); ++i) {
+            QCOMPARE(a[m[i].first], b[m[i].second]);
+            if (i > 0) {
+                QVERIFY(m[i].first > m[i - 1].first);
+                QVERIFY(m[i].second > m[i - 1].second);
+            }
+        }
+    }
+
+    void compareOptions()
+    {
+        auto split = [](const char *text) { return QByteArray(text).split('\n'); };
+        CompareOptions o;
+        QVERIFY(!Compare::lines(split("int  x = 1;"), split("int x=1;"), o).identical());
+        o.ignoreWhitespace = true;
+        QVERIFY(Compare::lines(split("int  x = 1;"), split("int x=1;"), o).identical());
+        o = {};
+        o.ignoreCase = true;
+        QVERIFY(Compare::lines(split("SELECT 1"), split("select 1"), o).identical());
+        o = {};
+        o.ignoreEmptyLines = true;
+        QVERIFY(Compare::lines(split("a\n\nb"), split("a\nb\n"), o).identical());
+    }
+
+    void compareInTheWindow()
+    {
+        MainWindow window;
+        QTemporaryDir dir;
+        const QString one = dir.filePath(QStringLiteral("one.txt"));
+        const QString two = dir.filePath(QStringLiteral("two.txt"));
+        QFile f1(one); QVERIFY(f1.open(QIODevice::WriteOnly)); f1.write("alpha\nbeta\ngamma\n"); f1.close();
+        QFile f2(two); QVERIFY(f2.open(QIODevice::WriteOnly)); f2.write("alpha\nBETA\ngamma\ndelta\n"); f2.close();
+        window.openFile(one);
+        window.openFile(two);
+        QAction *compare = nullptr;
+        QAction *clear = nullptr;
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->text() == QStringLiteral("Compare")) compare = action;
+            if (action->text() == QStringLiteral("Clear Compare")) clear = action;
+        }
+        QVERIFY(compare && clear);
+        compare->trigger();
+        Editor *left = nullptr, *right = nullptr;
+        for (Editor *e : window.findChildren<Editor *>()) {
+            if (e->title() == QStringLiteral("one.txt")) left = e;
+            if (e->title() == QStringLiteral("two.txt")) right = e;
+        }
+        QVERIFY(left && right);
+        QVERIFY(left->hasCompareMarks());
+        QVERIFY(right->hasCompareMarks());
+        QVERIFY(right->send(SCI_MARKERGET, 1) != 0);   // BETA changed
+        QVERIFY(right->send(SCI_MARKERGET, 3) != 0);   // delta added
+        QCOMPARE(right->send(SCI_MARKERGET, 0), 0);    // alpha the same
+        QVERIFY(left->send(SCI_ANNOTATIONGETLINES, 2) > 0);   // room for delta on the left
+        clear->trigger();
+        QVERIFY(!left->hasCompareMarks());
+        QCOMPARE(right->send(SCI_MARKERGET, 1), 0);
     }
 
     void themeFiles()

@@ -12,6 +12,7 @@ set(SOURCES
     PreferencesDialog.h PreferencesDialog.cpp
     ToolBarDialog.h ToolBarDialog.cpp
     Alerts.h Alerts.cpp
+    Compare.h Compare.cpp
     Themes.h Themes.cpp
     ../resources/resources.qrc
 )
