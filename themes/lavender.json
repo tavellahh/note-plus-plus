@@ -1,0 +1,30 @@
+{
+    "name": "Lavender",
+    "dark": false,
+    "colors": {
+        "background": "#faf8ff",
+        "foreground": "#2b2540",
+        "caret": "#5b3fd1",
+        "caretLine": "#efeafd",
+        "selection": "#d9cffb",
+        "lineNumbers": "#9a90b8",
+        "margin": "#f1edfb",
+        "foldMargin": "#f6f3fe",
+        "indentGuide": "#e1dbf4",
+        "braceMatch": "#ddd2fb",
+        "comment": "#9a93ad",
+        "keyword": "#6a3fd1",
+        "type": "#c2398a",
+        "string": "#2f8a6a",
+        "number": "#d9730d",
+        "operator": "#4a4266",
+        "preprocessor": "#8a5a2b",
+        "attribute": "#d0364f",
+        "chrome": "#f1edfb",
+        "chromeText": "#2b2540",
+        "tab": "#ded6f5",
+        "tabText": "#625a80",
+        "accent": "#7c5cff",
+        "border": "#c9bfe8"
+    }
+}

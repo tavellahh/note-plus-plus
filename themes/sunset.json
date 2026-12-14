@@ -1,0 +1,32 @@
+{
+    "name": "Sunset",
+    "dark": true,
+    "colors": {
+        "background": "#2a1f2d",
+        "foreground": "#f2e3e8",
+        "caret": "#ffb86b",
+        "caretLine": "#342738",
+        "selection": "#5a3d5e",
+        "lineNumbers": "#8a6f8c",
+        "margin": "#241a27",
+        "foldMargin": "#2a1f2d",
+        "indentGuide": "#3e2f42",
+        "braceMatch": "#6b4870",
+        "whitespace": "#5a4a5c",
+        "comment": "#8f7a92",
+        "keyword": "#ff7eb6",
+        "type": "#ffb86b",
+        "string": "#ffd479",
+        "number": "#ff9e64",
+        "operator": "#e8c6d4",
+        "preprocessor": "#c9a0ff",
+        "attribute": "#ff6b7a",
+        "removed": "#ff6b7a",
+        "chrome": "#211824",
+        "chromeText": "#ecdce2",
+        "tab": "#2f2433",
+        "tabText": "#b9a3bc",
+        "accent": "#ff7eb6",
+        "border": "#3e2f42"
+    }
+}

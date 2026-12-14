@@ -58,6 +58,8 @@ private:
     void customizeToolBar();
     void setToolIcon(QAction *target, const QString &icon);
     void applyTheme(const QString &name);
+    void rebuildThemeMenu();
+    QStringList themeFolders() const;
 
     // Documents and tabs
     Editor *newDocument(QTabWidget *where = nullptr);
@@ -146,6 +148,7 @@ private:
 
     QActionGroup *languageGroup = nullptr;
     QMenu *recentMenu = nullptr;
+    QMenu *themeMenu = nullptr;
     QAction *wrapAction = nullptr;
     QAction *whitespaceAction = nullptr;
     QAction *eolAction = nullptr;

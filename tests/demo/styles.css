@@ -1,0 +1,14 @@
+/* Report page */
+:root {
+  --accent: #f08a00;
+}
+
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report td.low {
+  color: var(--accent);
+  font-weight: bold;
+}

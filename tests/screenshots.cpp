@@ -1,0 +1,286 @@
+// Generates the pictures in docs/screenshots.
+//
+//   cmake -S . -B build -DNOTE_TESTS=ON && cmake --build build
+//   ./build/tests/note_screenshots docs/screenshots
+//
+// It copies the sample project in tests/demo to /tmp/note-demo, opens it in a
+// real window (the window shows up on screen for a few seconds) and saves each
+// picture with a macOS style frame around it. Settings go to a separate
+// "NoteScreenshots" domain, so the user's own Note++ settings are not touched.
+
+#include <QAction>
+#include <QApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QDockWidget>
+#include <QFile>
+#include <QLocale>
+#include <QStyleHints>
+#include <QMenu>
+#include <QPainter>
+#include <QPainterPath>
+#include <QSettings>
+#include <QSplitter>
+#include <QTabWidget>
+#include <QTest>
+#include <QToolBar>
+#include <QTreeView>
+#include <QFileSystemModel>
+#include <cstdio>
+
+#include "Editor.h"
+#include "FindInFiles.h"
+#include "FindReplaceDialog.h"
+#include "MainWindow.h"
+#include "Themes.h"
+#include "ToolBarDialog.h"
+
+namespace
+{
+
+const QString DemoFolder = QStringLiteral("/tmp/note-demo");
+QString outputFolder;
+QStringList written;
+
+void copyDemo()
+{
+    QDir(DemoFolder).removeRecursively();
+    const QDir source(QStringLiteral(NOTE_SOURCE_DIR "/tests/demo"));
+    QDirIterator it(source.path(), QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString file = it.next();
+        const QString target = DemoFolder + QLatin1Char('/') + source.relativeFilePath(file);
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        QFile::copy(file, target);
+    }
+}
+
+// The picture of a widget inside a window frame with a title bar, the three
+// buttons and a soft shadow, on a transparent background.
+QImage framed(QWidget *widget, const QString &title, const QColor &bar, const QColor &barText)
+{
+    const QPixmap content = widget->grab();
+    const qreal dpr = content.devicePixelRatio();
+    const QSizeF size = QSizeF(content.size()) / dpr;
+
+    const qreal titleHeight = 28;
+    const qreal margin = 36;
+    const qreal radius = 10;
+    const QRectF window(margin, margin - 8, size.width(), size.height() + titleHeight);
+
+    QImage image(QSize(int((size.width() + margin * 2) * dpr), int((size.height() + titleHeight + margin * 2) * dpr)),
+                 QImage::Format_ARGB32_Premultiplied);
+    image.setDevicePixelRatio(dpr);
+    image.fill(Qt::transparent);
+
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    // Shadow: a stack of faint rounded rectangles, growing outwards.
+    for (int i = 28; i > 0; --i) {
+        QColor shade(0, 0, 0, 2);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(shade);
+        painter.drawRoundedRect(window.adjusted(-i, -i + 10, i, i + 10), radius + i, radius + i);
+    }
+
+    QPainterPath outline;
+    outline.addRoundedRect(window, radius, radius);
+    painter.save();
+    painter.setClipPath(outline);
+    painter.fillRect(window, bar);
+    painter.drawPixmap(QPointF(window.left(), window.top() + titleHeight), content);
+
+    // Traffic lights and the title.
+    const QColor lights[] = {QColor("#ff5f57"), QColor("#febc2e"), QColor("#28c840")};
+    for (int i = 0; i < 3; ++i) {
+        painter.setBrush(lights[i]);
+        painter.setPen(QPen(lights[i].darker(115), 0.6));
+        painter.drawEllipse(QPointF(window.left() + 16 + i * 20, window.top() + titleHeight / 2), 6, 6);
+    }
+    QFont font = painter.font();
+    font.setPointSizeF(12.5);
+    font.setWeight(QFont::DemiBold);
+    painter.setFont(font);
+    painter.setPen(barText);
+    painter.drawText(QRectF(window.left() + 80, window.top(), window.width() - 160, titleHeight), Qt::AlignCenter, title);
+    painter.restore();
+
+    painter.setPen(QPen(QColor(0, 0, 0, 60), 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(window.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+    return image;
+}
+
+void save(const QImage &image, const QString &name)
+{
+    const QString path = QDir(outputFolder).filePath(name);
+    if (image.save(path)) {
+        written << path;
+    }
+    else {
+        fprintf(stderr, "could not write %s\n", qPrintable(path));
+    }
+}
+
+void shoot(MainWindow &window, const QString &name)
+{
+    QTest::qWait(250);
+    const Theme &theme = Themes::current();
+    QString title = window.windowTitle();
+    title.remove(QStringLiteral("[*]"));
+    save(framed(&window, title, theme.chrome, theme.chromeText), name);
+}
+
+void useTheme(MainWindow &window, const QString &name)
+{
+    for (QAction *action : window.findChildren<QAction *>()) {
+        auto *menu = qobject_cast<QMenu *>(action->parent());
+        if (action->isCheckable() && action->text() == name && menu && menu->title() == QObject::tr("Theme")) {
+            action->trigger();
+            QTest::qWait(150);
+            return;
+        }
+    }
+    fprintf(stderr, "theme %s not found\n", qPrintable(name));
+}
+
+QAction *command(MainWindow &window, const char *id)
+{
+    return window.findChild<QAction *>(QString::fromLatin1(id));
+}
+
+QString slug(const QString &name)
+{
+    return name.toLower().replace(QLatin1Char(' '), QLatin1Char('-'));
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+    QApplication app(argc, argv);
+    // Pictures for an English page, in the light look the app ships with.
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
+    QCoreApplication::setOrganizationName(QStringLiteral("Tavella"));
+    QCoreApplication::setApplicationName(QStringLiteral("NoteScreenshots"));
+    QSettings().clear();
+
+    outputFolder = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral("screenshots");
+    QDir().mkpath(outputFolder);
+    copyDemo();
+
+    // The themes in the repository, as if the user had imported them.
+    QDir(Themes::userFolder()).removeRecursively();
+    QDir().mkpath(Themes::userFolder());
+    for (const QFileInfo &file : QDir(QStringLiteral(NOTE_SOURCE_DIR "/themes")).entryInfoList({QStringLiteral("*.json")})) {
+        QFile::copy(file.filePath(), QDir(Themes::userFolder()).filePath(file.fileName()));
+    }
+
+    MainWindow window;
+    window.restoreSession();
+    window.resize(1180, 720);
+    window.move(80, 60);
+    window.show();
+    QTest::qWait(400);
+
+    // 1. The main picture: the project open as a workspace, several tabs.
+    window.openFile(DemoFolder);
+    for (const char *file : {"README.md", "config.json", "styles.css", "src/stock.rs", "src/server.js", "src/inventory.py"}) {
+        window.openFile(DemoFolder + QLatin1Char('/') + QLatin1String(file));
+    }
+    auto *workspace = window.findChild<QDockWidget *>(QStringLiteral("Workspace"));
+    auto *tree = workspace->findChild<QTreeView *>();
+    auto *model = tree ? qobject_cast<QFileSystemModel *>(tree->model()) : nullptr;
+    if (model != nullptr) {
+        QTest::qWait(400);
+        tree->expand(model->index(DemoFolder + QStringLiteral("/src")));
+        tree->setCurrentIndex(model->index(DemoFolder + QStringLiteral("/src/inventory.py")));
+    }
+    if (auto *dock = window.findChild<QDockWidget *>(QStringLiteral("Workspace"))) {
+        window.resizeDocks({dock}, {210}, Qt::Horizontal);
+    }
+    for (Editor *editor : window.findChildren<Editor *>()) {
+        if (editor->title() == QStringLiteral("inventory.py")) {
+            editor->goToLine(28);
+            editor->setFirstVisibleLine(0);
+        }
+    }
+    shoot(window, QStringLiteral("hero.png"));
+
+    // 2. Every theme on the same file, without the side panel.
+    window.findChild<QDockWidget *>(QStringLiteral("Workspace"))->hide();
+    window.resize(980, 600);
+    QTest::qWait(200);
+    QStringList themeNames;
+    for (const Theme &theme : Themes::all()) {
+        themeNames << theme.name;
+    }
+    for (const QString &name : themeNames) {
+        useTheme(window, name);
+        shoot(window, QStringLiteral("theme-%1.png").arg(slug(name)));
+    }
+
+    // 3. Find in Files, with the results under the text.
+    useTheme(window, QStringLiteral("Charcoal"));
+    window.resize(1180, 720);
+    FileSearch search;
+    search.text = QStringLiteral("TODO");
+    search.folder = DemoFolder;
+    auto *results = window.findChild<SearchResultsDock *>();
+    results->run(search);
+    window.resizeDocks({results}, {190}, Qt::Vertical);
+    shoot(window, QStringLiteral("find-in-files.png"));
+    results->hide();
+
+    // 4. Two files side by side.
+    useTheme(window, QStringLiteral("Paper"));
+    command(window, "CloseAll")->trigger();
+    window.openFile(DemoFolder + QStringLiteral("/src/inventory.py"));
+    window.openFile(DemoFolder + QStringLiteral("/src/server.js"));
+    command(window, "SplitHorizontal")->trigger();
+    for (Editor *editor : window.findChildren<Editor *>()) {
+        if (editor->title() == QStringLiteral("inventory.py")) {
+            editor->goToLine(28);
+            editor->setFirstVisibleLine(0);
+        }
+    }
+    if (auto *splitter = window.findChild<QSplitter *>()) {
+        splitter->setSizes({1, 1});
+    }
+    shoot(window, QStringLiteral("split-view.png"));
+
+    // 5. Dialogs, in the light theme.
+    useTheme(window, QStringLiteral("Classic"));
+    auto *find = window.findChild<FindReplaceDialog *>();
+    find->open(FindReplaceDialog::Mode::Replace, QStringLiteral("stock"));
+    QTest::qWait(300);
+    save(framed(find, find->windowTitle(), QColor("#ececec"), QColor("#303030")), QStringLiteral("find-replace.png"));
+    find->hide();
+
+    QList<QAction *> commands;
+    for (QAction *action : window.findChildren<QAction *>()) {
+        if (!action->objectName().isEmpty() && !action->objectName().startsWith(QStringLiteral("qt_"))
+            && !action->text().isEmpty() && !action->icon().isNull()) {
+            commands << action;
+        }
+    }
+    QStringList current;
+    for (QAction *action : window.findChild<QToolBar *>(QStringLiteral("mainToolBar"))->actions()) {
+        current << (action->isSeparator() ? QStringLiteral("|") : action->objectName());
+    }
+    ToolBarDialog customize(commands, current, current, &window);
+    customize.show();
+    QTest::qWait(300);
+    save(framed(&customize, customize.windowTitle(), QColor("#ececec"), QColor("#303030")), QStringLiteral("customize-toolbar.png"));
+    customize.hide();
+
+    QSettings().clear();
+    QDir(Themes::userFolder()).removeRecursively();
+    for (const QString &path : std::as_const(written)) {
+        printf("%s\n", qPrintable(path));
+    }
+    return 0;
+}

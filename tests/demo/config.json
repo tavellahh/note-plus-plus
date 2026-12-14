@@ -1,0 +1,10 @@
+{
+  "name": "inventory",
+  "version": "1.4.0",
+  "port": 8080,
+  "features": {
+    "lowStockAlerts": true,
+    "threshold": 5
+  },
+  "warehouses": ["north", "south", null]
+}

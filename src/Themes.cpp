@@ -1,5 +1,11 @@
 #include "Themes.h"
 
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
+
 namespace
 {
 
@@ -237,12 +243,137 @@ QList<Theme> build()
 
 QString currentName;
 
+QList<Theme> &themeList()
+{
+    static QList<Theme> themes = build();
+    return themes;
+}
+
+int builtInCount()
+{
+    static const int count = static_cast<int>(build().size());
+    return count;
+}
+
+// Every colour of a theme with the key it has in a theme file.
+QList<QPair<const char *, QColor Theme::*>> colourFields()
+{
+    return {
+        {"background", &Theme::background}, {"foreground", &Theme::foreground},
+        {"caret", &Theme::caret}, {"caretLine", &Theme::caretLine},
+        {"selection", &Theme::selection}, {"lineNumbers", &Theme::lineNumbers},
+        {"margin", &Theme::margin}, {"foldMargin", &Theme::foldMargin},
+        {"indentGuide", &Theme::indentGuide}, {"braceMatch", &Theme::braceMatch},
+        {"whitespace", &Theme::whitespace},
+        {"comment", &Theme::comment}, {"keyword", &Theme::keyword}, {"type", &Theme::type},
+        {"string", &Theme::string}, {"number", &Theme::number}, {"operator", &Theme::op},
+        {"preprocessor", &Theme::preprocessor}, {"attribute", &Theme::attribute},
+        {"removed", &Theme::removed},
+        {"chrome", &Theme::chrome}, {"chromeText", &Theme::chromeText},
+        {"tab", &Theme::tab}, {"tabText", &Theme::tabText},
+        {"accent", &Theme::accent}, {"border", &Theme::border},
+    };
+}
+
 } // namespace
 
 const QList<Theme> &Themes::all()
 {
-    static const QList<Theme> themes = build();
-    return themes;
+    return themeList();
+}
+
+bool Themes::fromJson(const QByteArray &json, Theme *theme, QString *error)
+{
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
+    if (!document.isObject()) {
+        *error = parseError.error != QJsonParseError::NoError ? parseError.errorString() : QStringLiteral("not a JSON object");
+        return false;
+    }
+
+    const QJsonObject root = document.object();
+    const QString name = root.value(QStringLiteral("name")).toString().trimmed();
+    if (name.isEmpty()) {
+        *error = QStringLiteral("the theme has no \"name\"");
+        return false;
+    }
+
+    const bool dark = root.value(QStringLiteral("dark")).toBool(false);
+    Theme result = byName(dark ? QStringLiteral("Charcoal") : QStringLiteral("Classic"));
+    result.name = name;
+    result.dark = dark;
+
+    const QJsonObject colours = root.value(QStringLiteral("colors")).toObject();
+    for (const auto &[key, field] : colourFields()) {
+        const QString value = colours.value(QString::fromLatin1(key)).toString();
+        if (value.isEmpty()) {
+            continue;
+        }
+        const QColor colour(value);
+        if (!colour.isValid()) {
+            *error = QStringLiteral("\"%1\" is not a colour: %2").arg(QString::fromLatin1(key), value);
+            return false;
+        }
+        result.*field = colour;
+    }
+
+    *theme = result;
+    return true;
+}
+
+QByteArray Themes::toJson(const Theme &theme)
+{
+    QJsonObject colours;
+    for (const auto &[key, field] : colourFields()) {
+        colours.insert(QString::fromLatin1(key), (theme.*field).name());
+    }
+    QJsonObject root;
+    root.insert(QStringLiteral("name"), theme.name);
+    root.insert(QStringLiteral("dark"), theme.dark);
+    root.insert(QStringLiteral("colors"), colours);
+    return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
+QStringList Themes::loadFolders(const QStringList &folders)
+{
+    QList<Theme> &themes = themeList();
+    themes = themes.mid(0, builtInCount());
+
+    QStringList problems;
+    for (const QString &folder : folders) {
+        const QDir dir(folder);
+        const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+        for (const QString &file : files) {
+            QFile input(dir.filePath(file));
+            Theme theme;
+            QString error;
+            if (!input.open(QIODevice::ReadOnly)) {
+                problems << QStringLiteral("%1: %2").arg(file, input.errorString());
+                continue;
+            }
+            if (!fromJson(input.readAll(), &theme, &error)) {
+                problems << QStringLiteral("%1: %2").arg(file, error);
+                continue;
+            }
+            // A later theme with the same name replaces the earlier one.
+            bool replaced = false;
+            for (Theme &existing : themes) {
+                if (existing.name == theme.name) {
+                    existing = theme;
+                    replaced = true;
+                }
+            }
+            if (!replaced) {
+                themes << theme;
+            }
+        }
+    }
+    return problems;
+}
+
+QString Themes::userFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/themes");
 }
 
 const Theme &Themes::byName(const QString &name)

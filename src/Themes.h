@@ -45,7 +45,19 @@ struct Theme
 
 namespace Themes
 {
+    // Built-in themes followed by the ones read from theme files.
     const QList<Theme> &all();
+
+    // Theme files: JSON with a name, "dark": true or false, and a "colors"
+    // object whose keys are the field names above. Missing colours are taken
+    // from Classic for a light theme and Charcoal for a dark one.
+    bool fromJson(const QByteArray &json, Theme *theme, QString *error);
+    QByteArray toJson(const Theme &theme);
+
+    // Reads every *.json in the folders, replacing what was read before.
+    // Returns the files that could not be read, with the reason.
+    QStringList loadFolders(const QStringList &folders);
+    QString userFolder();
     const Theme &byName(const QString &name);   // the first theme if not found
     const Theme &current();
     void setCurrent(const QString &name);

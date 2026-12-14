@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.21)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING "Minimum macOS version")
 
 project(NotePlusPlus
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "A text editor for macOS"
     LANGUAGES CXX)
 

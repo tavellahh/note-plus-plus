@@ -442,6 +442,40 @@ private slots:
         Themes::setCurrent("Classic");
     }
 
+    void themeFiles()
+    {
+        // Every theme in the repository's themes folder must load.
+        const QString folder = QStringLiteral(NOTE_SOURCE_DIR "/themes");
+        QVERIFY(QDir(folder).entryList({"*.json"}).size() >= 2);
+        const QStringList problems = Themes::loadFolders({folder});
+        QVERIFY2(problems.isEmpty(), qPrintable(problems.join("; ")));
+        QCOMPARE(Themes::byName("Sunset").name, QString("Sunset"));
+        QVERIFY(Themes::byName("Sunset").dark);
+        QCOMPARE(Themes::byName("Lavender").accent, QColor("#7c5cff"));
+        for (const Theme &t : Themes::all()) {
+            QVERIFY2(qAbs(t.foreground.lightness() - t.background.lightness()) > 120, qPrintable(t.name));
+        }
+
+        // A short theme borrows the missing colours, a broken one is refused,
+        // and export then import gives the same theme back.
+        Theme small;
+        QString error;
+        QVERIFY(Themes::fromJson(R"({"name":"Tiny","dark":true,"colors":{"background":"#000000"}})", &small, &error));
+        QCOMPARE(small.background, QColor("#000000"));
+        QCOMPARE(small.keyword, Themes::byName("Charcoal").keyword);
+        Theme broken;
+        QVERIFY(!Themes::fromJson(R"({"name":"Bad","colors":{"keyword":"not a colour"}})", &broken, &error));
+        QVERIFY(!Themes::fromJson(R"({"colors":{}})", &broken, &error));
+        QVERIFY(!Themes::fromJson("not json", &broken, &error));
+        Theme again;
+        QVERIFY(Themes::fromJson(Themes::toJson(Themes::byName("Ocean")), &again, &error));
+        QCOMPARE(again.selection, Themes::byName("Ocean").selection);
+        QCOMPARE(again.op, Themes::byName("Ocean").op);
+
+        Themes::loadFolders({});
+        QCOMPARE(Themes::byName("Sunset").name, QString("Classic"));   // gone again
+    }
+
     void openingTheSameFileTwiceReusesTheTab()
     {
         QTemporaryDir dir;

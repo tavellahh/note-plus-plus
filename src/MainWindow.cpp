@@ -197,6 +197,9 @@ QDockWidget { color: @text; }
 QDockWidget::title { background: @chrome; padding: 4px; border-bottom: 1px solid @border; }
 QDockWidget QTreeView, QDockWidget QTreeWidget { background: @background; color: @foreground; border: none; }
 QDockWidget QLabel { color: @text; background: @chrome; }
+QDockWidget QTreeView::item { padding: 1px 0px; }
+QDockWidget QTreeView::item:selected { background: @selection; color: @foreground; }
+QDockWidget QTreeView::item:hover:!selected { background: @hover; }
 )");
     css.replace(QStringLiteral("@chrome"), t.chrome.name());
     css.replace(QStringLiteral("@text"), t.chromeText.name());
@@ -205,6 +208,8 @@ QDockWidget QLabel { color: @text; background: @chrome; }
     css.replace(QStringLiteral("@tabhover"), (t.dark ? t.tab.lighter(125) : t.tab.lighter(110)).name());
     css.replace(QStringLiteral("@tab"), t.tab.name());
     css.replace(QStringLiteral("@accent"), t.accent.name());
+    css.replace(QStringLiteral("@selection"), t.selection.name());
+    css.replace(QStringLiteral("@hover"), t.caretLine.name());
     css.replace(QStringLiteral("@background"), t.background.name());
     css.replace(QStringLiteral("@foreground"), t.foreground.name());
     return css;
@@ -216,6 +221,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     prefs = Preferences::load();
+    Themes::loadFolders(themeFolders());
     Themes::setCurrent(prefs.theme);
 
     primaryTabs = createTabWidget();
@@ -757,21 +763,8 @@ void MainWindow::buildMenus()
     });
     preferences->setMenuRole(QAction::PreferencesRole);
 
-    QMenu *themeMenu = settingsMenu->addMenu(tr("Theme"));
-    auto *themeGroup = new QActionGroup(this);
-    bool darkSection = false;
-    for (const Theme &theme : Themes::all()) {
-        if (theme.dark && !darkSection) {
-            themeMenu->addSeparator();
-            darkSection = true;
-        }
-        QAction *item = themeMenu->addAction(theme.name);
-        item->setCheckable(true);
-        item->setChecked(theme.name == Themes::current().name);
-        themeGroup->addAction(item);
-        const QString name = theme.name;
-        connect(item, &QAction::triggered, this, [this, name]() { applyTheme(name); });
-    }
+    themeMenu = settingsMenu->addMenu(tr("Theme"));
+    rebuildThemeMenu();
 
     // ------------------------------------------------ Window
     QMenu *window = menuBar()->addMenu(tr("&Window"));
@@ -1918,6 +1911,89 @@ void MainWindow::applyPreferences()
     statusBarAction->setChecked(prefs.showStatusBar);
 }
 
+QStringList MainWindow::themeFolders() const
+{
+    // Themes shipped inside the application, then the user's own.
+    return {QDir(QApplication::applicationDirPath()).filePath(QStringLiteral("../Resources/themes")),
+            Themes::userFolder()};
+}
+
+void MainWindow::rebuildThemeMenu()
+{
+    themeMenu->clear();
+    auto *group = new QActionGroup(themeMenu);
+
+    auto addThemes = [this, group](bool dark) {
+        for (const Theme &theme : Themes::all()) {
+            if (theme.dark != dark) {
+                continue;
+            }
+            QAction *item = themeMenu->addAction(theme.name);
+            item->setCheckable(true);
+            item->setChecked(theme.name == Themes::current().name);
+            group->addAction(item);
+            const QString name = theme.name;
+            connect(item, &QAction::triggered, this, [this, name]() { applyTheme(name); });
+        }
+    };
+    addThemes(false);
+    themeMenu->addSeparator();
+    addThemes(true);
+    themeMenu->addSeparator();
+
+    themeMenu->addAction(tr("Import Theme..."), this, [this]() {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Import Theme"), QString(), tr("Theme files (*.json)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        QFile input(path);
+        Theme theme;
+        QString error;
+        if (!input.open(QIODevice::ReadOnly) || !Themes::fromJson(input.readAll(), &theme, &error)) {
+            Alerts::warn(this, tr("\"%1\" is not a theme Note++ can read.").arg(QFileInfo(path).fileName()),
+                         error.isEmpty() ? input.errorString() : error);
+            return;
+        }
+        QDir().mkpath(Themes::userFolder());
+        const QString target = QDir(Themes::userFolder()).filePath(QFileInfo(path).fileName());
+        if (QFileInfo(target) != QFileInfo(path)) {
+            QFile::remove(target);
+            if (!QFile::copy(path, target)) {
+                Alerts::warn(this, tr("The theme could not be copied to the themes folder."), Themes::userFolder());
+                return;
+            }
+        }
+        Themes::loadFolders(themeFolders());
+        applyTheme(theme.name);
+        rebuildThemeMenu();
+    });
+    themeMenu->addAction(tr("Export Current Theme..."), this, [this]() {
+        const Theme &theme = Themes::current();
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export Theme"),
+            QDir::home().filePath(theme.name.toLower().replace(QLatin1Char(' '), QLatin1Char('-')) + QStringLiteral(".json")),
+            tr("Theme files (*.json)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        QSaveFile output(path);
+        if (!output.open(QIODevice::WriteOnly) || output.write(Themes::toJson(theme)) < 0 || !output.commit()) {
+            Alerts::warn(this, tr("The theme could not be saved."), output.errorString());
+        }
+    });
+    themeMenu->addAction(tr("Open Themes Folder"), this, []() {
+        QDir().mkpath(Themes::userFolder());
+        QProcess::startDetached(QStringLiteral("open"), {Themes::userFolder()});
+    });
+    themeMenu->addAction(tr("Reload Themes"), this, [this]() {
+        const QStringList problems = Themes::loadFolders(themeFolders());
+        rebuildThemeMenu();
+        applyTheme(Themes::current().name);
+        if (!problems.isEmpty()) {
+            Alerts::warn(this, tr("Some theme files could not be read."), problems.join(QLatin1Char('\n')));
+        }
+    });
+}
+
 void MainWindow::applyTheme(const QString &name)
 {
     Themes::setCurrent(name);
@@ -1925,6 +2001,13 @@ void MainWindow::applyTheme(const QString &name)
     prefs.save();
 
     qApp->setStyleSheet(chromeStyleSheet(Themes::current()));
+    if (themeMenu != nullptr) {
+        for (QAction *item : themeMenu->actions()) {
+            if (item->isCheckable()) {
+                item->setChecked(item->text() == Themes::current().name);
+            }
+        }
+    }
 
     // Icons are drawn for the theme, so they are made again.
     for (QAction *item : std::as_const(registered)) {
