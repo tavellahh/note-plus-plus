@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QMainWindow>
 #include <QStringList>
@@ -50,6 +51,11 @@ private:
     QMenu *buildLanguageMenu();
     QTabWidget *createTabWidget();
     QAction *action(const QString &text, const QKeySequence &shortcut, const std::function<void()> &slot);
+    void registerAction(QAction *created);
+    QStringList defaultToolBar() const;
+    QStringList toolBarItems() const;
+    void rebuildToolBar(const QStringList &items);
+    void customizeToolBar();
 
     // Documents and tabs
     Editor *newDocument(QTabWidget *where = nullptr);
@@ -153,6 +159,8 @@ private:
     QAction *cutAction, *copyAction, *pasteAction, *undoAction, *redoAction;
     QAction *findAction, *replaceAction, *zoomInAction, *zoomOutAction;
 
+    QHash<QString, QAction *> actionsById;
+    QList<QAction *> registered;
     Preferences prefs;
     QStringList recentFiles;
     QStringList recentlyClosed;

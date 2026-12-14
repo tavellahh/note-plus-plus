@@ -43,6 +43,7 @@
 #include "Icons.h"
 #include "Languages.h"
 #include "Scintilla.h"
+#include "ToolBarDialog.h"
 
 // A status bar label that reacts to a click (the INS / OVR field).
 class ClickableLabel : public QLabel
@@ -89,6 +90,19 @@ QIcon toolIcon(const QString &name)
         {"wrap-text",       QColor(30, 90, 190),  QColor()},
         {"pilcrow",         QColor(30, 90, 190),  QColor()},
         {"indent-increase", QColor(30, 90, 190),  QColor()},
+        {"folder-search",   QColor(190, 120, 0),  QColor(255, 205, 80)},
+        {"printer",         QColor(70, 70, 80),   QColor(225, 225, 230)},
+        {"arrow-down-to-line", QColor(30, 90, 190), QColor()},
+        {"hash",            QColor(40, 140, 70),  QColor()},
+        {"maximize",        QColor(70, 70, 80),   QColor()},
+        {"columns-2",       QColor(30, 90, 190),  QColor(210, 228, 250)},
+        {"folder-tree",     QColor(190, 120, 0),  QColor()},
+        {"arrow-down-a-z",  QColor(30, 90, 190),  QColor()},
+        {"copy-plus",       QColor(40, 140, 70),  QColor(255, 255, 255)},
+        {"text-select",     QColor(30, 90, 190),  QColor()},
+        {"list-x",          QColor(200, 40, 40),  QColor()},
+        {"highlighter",     QColor(200, 150, 0),  QColor(255, 235, 120)},
+        {"bookmark",        QColor(30, 90, 190),  QColor(120, 170, 240)},
     };
     for (const Look &look : looks) {
         if (name == QLatin1String(look.name)) {
@@ -256,7 +270,71 @@ QAction *MainWindow::action(const QString &text, const QKeySequence &shortcut, c
         created->setShortcut(shortcut);
     }
     connect(created, &QAction::triggered, this, [slot]() { slot(); });
+    registerAction(created);
     return created;
+}
+
+void MainWindow::registerAction(QAction *created)
+{
+    // A stable name from the text ("Find in Files..." -> "FindinFiles"), so
+    // the tool bar layout can be saved and read back.
+    QString id;
+    for (const QChar c : created->text()) {
+        if (c.isLetterOrNumber()) {
+            id += c;
+        }
+    }
+    QString unique = id;
+    for (int n = 2; actionsById.contains(unique); ++n) {
+        unique = id + QString::number(n);
+    }
+    created->setObjectName(unique);
+    actionsById.insert(unique, created);
+    registered << created;
+}
+
+QStringList MainWindow::defaultToolBar() const
+{
+    return {
+        QStringLiteral("New"), QStringLiteral("Open"), QStringLiteral("Save"), QStringLiteral("SaveAll"),
+        QStringLiteral("Close"), QStringLiteral("CloseAll"), QStringLiteral("|"),
+        QStringLiteral("Cut"), QStringLiteral("Copy"), QStringLiteral("Paste"), QStringLiteral("|"),
+        QStringLiteral("Undo"), QStringLiteral("Redo"), QStringLiteral("|"),
+        QStringLiteral("Find"), QStringLiteral("Replace"), QStringLiteral("|"),
+        QStringLiteral("ZoomIn"), QStringLiteral("ZoomOut"), QStringLiteral("|"),
+        QStringLiteral("WordWrap"), QStringLiteral("ShowAllCharacters"), QStringLiteral("ShowIndentGuide"),
+    };
+}
+
+void MainWindow::rebuildToolBar(const QStringList &items)
+{
+    toolBar->clear();
+    for (const QString &id : items) {
+        if (id == QLatin1String("|")) {
+            toolBar->addSeparator();
+        }
+        else if (QAction *found = actionsById.value(id)) {
+            toolBar->addAction(found);
+        }
+    }
+}
+
+QStringList MainWindow::toolBarItems() const
+{
+    QStringList items;
+    for (QAction *item : toolBar->actions()) {
+        items << (item->isSeparator() ? QStringLiteral("|") : item->objectName());
+    }
+    return items;
+}
+
+void MainWindow::customizeToolBar()
+{
+    ToolBarDialog dialog(registered, toolBarItems(), defaultToolBar(), this);
+    if (dialog.exec() == QDialog::Accepted) {
+        rebuildToolBar(dialog.items());
+        QSettings().setValue(QStringLiteral("toolbar/items"), dialog.items());
+    }
 }
 
 void MainWindow::buildActions()
@@ -321,6 +399,7 @@ void MainWindow::buildActions()
         connect(created, &QAction::toggled, this, [this, apply](bool on) {
             forEachEditor([apply, on](Editor *editor) { apply(editor, on); });
         });
+        registerAction(created);
         return created;
     };
 
@@ -330,6 +409,7 @@ void MainWindow::buildActions()
     allCharsAction = new QAction(tr("Show All Characters"), this);
     allCharsAction->setCheckable(true);
     allCharsAction->setIcon(toolIcon(QStringLiteral("pilcrow")));
+    registerAction(allCharsAction);
     connect(allCharsAction, &QAction::toggled, this, [this](bool on) {
         whitespaceAction->setChecked(on);
         eolAction->setChecked(on);
@@ -613,6 +693,7 @@ void MainWindow::buildMenus()
     toolBarAction->setCheckable(true);
     statusBarAction = panels->addAction(tr("Status Bar"));
     statusBarAction->setCheckable(true);
+    add(panels, tr("Customize Tool Bar..."), QKeySequence(), [this]() { customizeToolBar(); });
     connect(toolBarAction, &QAction::toggled, this, [this](bool on) { toolBar->setVisible(on); prefs.showToolBar = on; prefs.save(); });
     connect(statusBarAction, &QAction::toggled, this, [this](bool on) { statusBar()->setVisible(on); prefs.showStatusBar = on; prefs.save(); });
 
@@ -693,26 +774,35 @@ void MainWindow::buildToolBar()
     toolBar->setMovable(false);
     toolBar->setIconSize(QSize(20, 20));
 
-    for (QAction *item : {newAction, openAction, saveAction, saveAllAction, closeAction, closeAllAction}) {
-        toolBar->addAction(item);
+    // Icons for commands that are not on the tool bar at first but can be
+    // added to it.
+    const std::pair<const char *, const char *> extraIcons[] = {
+        {"FindinFiles", "folder-search"}, {"Print", "printer"}, {"GotoLine", "arrow-down-to-line"},
+        {"ToggleSingleLineComment", "hash"}, {"FullScreen", "maximize"}, {"SplitHorizontal", "columns-2"},
+        {"OpenFolderasWorkspace", "folder-tree"}, {"SortLinesAscending", "arrow-down-a-z"},
+        {"DuplicateCurrentLine", "copy-plus"}, {"SelectNextInstance", "text-select"},
+        {"RemoveEmptyLines", "list-x"}, {"MarkStyle1", "highlighter"}, {"ToggleBookmark", "bookmark"},
+    };
+    for (const auto &[id, icon] : extraIcons) {
+        if (QAction *found = actionsById.value(QString::fromLatin1(id))) {
+            found->setIcon(toolIcon(QString::fromLatin1(icon)));
+        }
     }
-    toolBar->addSeparator();
-    for (QAction *item : {cutAction, copyAction, pasteAction}) {
-        toolBar->addAction(item);
-    }
-    toolBar->addSeparator();
-    toolBar->addAction(undoAction);
-    toolBar->addAction(redoAction);
-    toolBar->addSeparator();
-    toolBar->addAction(findAction);
-    toolBar->addAction(replaceAction);
-    toolBar->addSeparator();
-    toolBar->addAction(zoomInAction);
-    toolBar->addAction(zoomOutAction);
-    toolBar->addSeparator();
-    toolBar->addAction(wrapAction);
-    toolBar->addAction(allCharsAction);
-    toolBar->addAction(indentGuideAction);
+
+    const QStringList saved = QSettings().value(QStringLiteral("toolbar/items")).toStringList();
+    rebuildToolBar(saved.isEmpty() ? defaultToolBar() : saved);
+
+    // Right click on the tool bar to change it.
+    toolBar->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(toolBar, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        QMenu menu(this);
+        menu.addAction(tr("Customize Tool Bar..."), this, &MainWindow::customizeToolBar);
+        menu.addAction(tr("Reset Tool Bar"), this, [this]() {
+            rebuildToolBar(defaultToolBar());
+            QSettings().remove(QStringLiteral("toolbar/items"));
+        });
+        menu.exec(toolBar->mapToGlobal(position));
+    });
 }
 
 void MainWindow::buildStatusBar()

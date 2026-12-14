@@ -12,6 +12,7 @@
 #include "Languages.h"
 #include "MainWindow.h"
 #include "FindInFiles.h"
+#include <QToolBar>
 #include <QTreeWidget>
 #include <QLabel>
 #include "Scintilla.h"
@@ -386,6 +387,35 @@ private slots:
         search.text = "print\\(.*\\)";
         dock.run(search);
         QCOMPARE(tree->topLevelItemCount(), 1);
+    }
+
+    void toolBarIsCustomizable()
+    {
+        QSettings().clear();
+        {
+            MainWindow window;
+            auto *bar = window.findChild<QToolBar *>("mainToolBar");
+            QVERIFY(bar);
+            int buttons = 0;
+            for (QAction *a : bar->actions()) {
+                buttons += a->isSeparator() ? 0 : 1;
+                QVERIFY2(a->isSeparator() || !a->icon().isNull(), qPrintable(a->objectName()));
+            }
+            QCOMPARE(buttons, 18);   // every default id resolved to a command
+
+            // Find in Files can be added and has its own icon.
+            QAction *findInFiles = window.findChild<QAction *>("FindinFiles");
+            QVERIFY(findInFiles && !findInFiles->icon().isNull());
+            QSettings().setValue("toolbar/items", QStringList{"New", "|", "FindinFiles", "GotoLine"});
+        }
+        MainWindow window;
+        auto *bar = window.findChild<QToolBar *>("mainToolBar");
+        QStringList names;
+        for (QAction *a : bar->actions()) {
+            names << (a->isSeparator() ? QString("|") : a->objectName());
+        }
+        QCOMPARE(names, (QStringList{"New", "|", "FindinFiles", "GotoLine"}));
+        QSettings().clear();
     }
 
     void openingTheSameFileTwiceReusesTheTab()

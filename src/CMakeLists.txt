@@ -10,6 +10,7 @@ set(SOURCES
     FindInFiles.h FindInFiles.cpp
     ColumnDialog.h ColumnDialog.cpp
     PreferencesDialog.h PreferencesDialog.cpp
+    ToolBarDialog.h ToolBarDialog.cpp
     ../resources/resources.qrc
 )
 

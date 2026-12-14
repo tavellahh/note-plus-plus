@@ -1,23 +1,35 @@
 <RCC>
     <qresource prefix="/">
+        <file>icons/arrow-down-a-z.svg</file>
+        <file>icons/arrow-down-to-line.svg</file>
+        <file>icons/bookmark.svg</file>
+        <file>icons/circle-x.svg</file>
+        <file>icons/clipboard-paste.svg</file>
+        <file>icons/columns-2.svg</file>
+        <file>icons/copy-plus.svg</file>
+        <file>icons/copy.svg</file>
         <file>icons/file-plus.svg</file>
         <file>icons/folder-open.svg</file>
-        <file>icons/save.svg</file>
-        <file>icons/save-all.svg</file>
-        <file>icons/x.svg</file>
-        <file>icons/circle-x.svg</file>
-        <file>icons/scissors.svg</file>
-        <file>icons/copy.svg</file>
-        <file>icons/clipboard-paste.svg</file>
-        <file>icons/undo-2.svg</file>
+        <file>icons/folder-search.svg</file>
+        <file>icons/folder-tree.svg</file>
+        <file>icons/hash.svg</file>
+        <file>icons/highlighter.svg</file>
+        <file>icons/indent-increase.svg</file>
+        <file>icons/list-x.svg</file>
+        <file>icons/maximize.svg</file>
+        <file>icons/pilcrow.svg</file>
+        <file>icons/printer.svg</file>
         <file>icons/redo-2.svg</file>
-        <file>icons/search.svg</file>
         <file>icons/replace.svg</file>
+        <file>icons/save-all.svg</file>
+        <file>icons/save.svg</file>
+        <file>icons/scissors.svg</file>
+        <file>icons/search.svg</file>
+        <file>icons/text-select.svg</file>
+        <file>icons/undo-2.svg</file>
+        <file>icons/wrap-text.svg</file>
+        <file>icons/x.svg</file>
         <file>icons/zoom-in.svg</file>
         <file>icons/zoom-out.svg</file>
-        <file>icons/wrap-text.svg</file>
-        <file>icons/pilcrow.svg</file>
-        <file>icons/indent-increase.svg</file>
-        <file>icons/bookmark.svg</file>
     </qresource>
 </RCC>
